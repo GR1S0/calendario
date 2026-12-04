@@ -1,5 +1,5 @@
-// Calendario: il guscio resta disponibile offline; i dati li tiene store.js (IndexedDB).
-const C = 'kairos-4-cal', ME = 'cal', OTHER = "https://kairos.francescogrisoni.com/";   // OTHER: l'indirizzo dell'altra app
+// Kairos Calendar: il guscio resta disponibile offline; i dati li tiene store.js (IndexedDB).
+const C = 'kairos-5-cal', ME = 'cal', OTHER = "https://kairos.francescogrisoni.com/";   // OTHER: l'indirizzo dell'altra app
 const SHELL = ['/', '/index.html', '/icon-192.png', '/img/aree/montagna-320.png', '/img/aree/albero-320.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(SHELL)).catch(() => {})); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim())));
@@ -16,7 +16,7 @@ const appOf = d => d.app || ((d.url || '').startsWith('/calendario') ? 'cal' : '
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = {title: 'Kairos', body: e.data ? e.data.text() : ''}; }
   const mine = appOf(d) === ME, icon = mine ? '/icon-192.png' : OTHER + 'icon-192.png';
-  e.waitUntil(self.registration.showNotification(d.title || 'Calendario', {
+  e.waitUntil(self.registration.showNotification(d.title || 'Kairos Calendar', {
     body: d.body || '', tag: d.tag || undefined, renotify: !!d.tag, timestamp: d.ts || Date.now(), icon, badge: icon,
     requireInteraction: !!d.stay, data: {url: mine ? '/' : OTHER, join: d.join || ''},
     actions: d.join ? [{action: 'join', title: 'Partecipa'}, {action: 'open', title: 'Apri'}] : []}));
