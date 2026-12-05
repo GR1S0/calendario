@@ -1324,6 +1324,14 @@ body[data-sfo=centro] .csb .crow .ci{opacity:.8} body[data-sfo=centro] .csb .cro
 .pday .wkad{border:0;padding:4px 12px}
 /* 5 dicembre 2026 · eventi di più giorni: una barra sola sopra i giorni che copre; "2 di 4" dove si vede un giorno alla volta */
 .wkad.sp{row-gap:3px}
+/* 5 dicembre 2026: la riga "tutto il giorno" più bassa, e le linee dei giorni la attraversano come in Notion Calendar */
+.wkad .adsep{border-left:1px solid var(--line);align-self:stretch;margin:-6px 0;pointer-events:none}
+.wkad .adsep.we{background-color:color-mix(in srgb,var(--side) 75%,var(--bg))} .wkad .adsep.on{background-color:color-mix(in srgb,var(--acc) 7%,transparent)}
+.wkad .adsep.we.on{background-color:color-mix(in srgb,var(--acc) 7%,color-mix(in srgb,var(--side) 75%,var(--bg)))}
+@media (min-width:721px){
+  .wkad.sp{padding:3px 0;row-gap:2px} .wkad.sp .adsep{margin:-3px 0}
+  .wkad .adev{height:22px;font-size:11.5px;border-radius:6px}
+}
 .adev.cl{border-top-left-radius:2px;border-bottom-left-radius:2px} .adev.cr{border-top-right-radius:2px;border-bottom-right-radius:2px}
 .adn{flex:none;margin-left:auto;padding-left:8px;font-style:normal;font-weight:500;font-size:.88em;color:color-mix(in srgb,var(--ink) 62%,transparent);font-variant-numeric:tabular-nums}
 .sev b .adn{margin-left:7px;padding-left:0}
@@ -1847,6 +1855,25 @@ html.wco body.nbar{--tb:44px}
 .capp.nb:not(.rs) > .rsb{position:fixed;right:8px;top:52px;bottom:8px;width:268px;z-index:90;border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 50px rgba(0,0,0,.45);
   transform:translateX(calc(100% + 16px));opacity:0;transition:transform .2s ease .3s,opacity .2s ease .3s}
 .capp.nb:not(.rs):has(.ntrs:hover) > .rsb,.capp.nb:not(.rs) > .rsb:hover,.capp.nb:not(.rs):has(.nbedge.r:hover) > .rsb{transform:none;opacity:1;transition-delay:0s}
+/* Kairos con la stessa barra (prova, ?kbarra=notion): la barra delle sezioni coi nomi, la giornata che esce da destra */
+.nl{display:none}
+.kapp.nb{grid-template-columns:minmax(0,1fr)} .kapp.nb.ko{grid-template-columns:220px minmax(0,1fr)}
+.kapp.nb.withday{grid-template-columns:minmax(0,1fr) 280px} .kapp.nb.ko.withday{grid-template-columns:220px minmax(0,1fr) 280px}
+.kapp.nb > .rail{align-items:stretch;gap:2px;padding:14px 10px 12px;overflow-y:auto}
+.kapp.nb > .rail .nav{width:auto;height:34px;flex:none;display:flex;align-items:center;justify-content:flex-start;gap:11px;padding:0 10px;font-size:13.5px;color:var(--muted)}
+.kapp.nb > .rail .nav.on{color:var(--ink)} .kapp.nb > .rail .nav .nl{display:inline}
+.kapp.nb > .rail .nav[data-tip]:hover::after{content:none}
+.kapp.nb > .rail .nav .b{position:static;margin-left:auto}
+.kapp.nb > .rail .nav.av{height:40px;padding-left:6px}
+.kapp.nb:not(.ko) > .rail{position:fixed;left:8px;top:52px;bottom:8px;width:220px;z-index:90;border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 50px rgba(0,0,0,.45);
+  transform:translateX(calc(-100% - 16px));opacity:0;transition:transform .2s ease .3s,opacity .2s ease .3s}
+.kapp.nb:not(.ko):has(.ntsb:hover) > .rail,.kapp.nb:not(.ko) > .rail:hover,.kapp.nb:not(.ko):has(.nbedge:hover) > .rail{transform:none;opacity:1;transition-delay:0s}
+.kapp.nb > #day .dayx,.kapp.nb main .top .pills,.kapp.nb main #tr{display:none}
+.kapp.nb:not(.withday) > #day.day{position:fixed;right:8px;top:52px;bottom:8px;width:280px;z-index:90;border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 50px rgba(0,0,0,.45);
+  transform:translateX(calc(100% + 16px));opacity:0;transition:transform .2s ease .3s,opacity .2s ease .3s}
+.kapp.nb:not(.withday):has(.ntday:hover) > #day.day,.kapp.nb:not(.withday) > #day.day:hover,.kapp.nb:not(.withday):has(.nbedge.r:hover) > #day.day{transform:none;opacity:1;transition-delay:0s}
+.ntb .ntc:hover{color:var(--cal)}
+.ntb .pills{margin-right:4px}
 /* il mese in breve fisso in cima alla barra dei calendari, come in Notion Calendar */
 .mmin .mmpop{position:static;opacity:1;visibility:visible;transform:none;width:auto;padding:0 2px 4px;transition:none}
 .mmin .mmpop::before{display:none}
@@ -4302,7 +4329,7 @@ const adRow = (days, cols, lab = true) => {
     const n = dayOf(e, days[k]), b = Math.min(days.length - 1, k + spanN(e) - n); bars.push({e, a: k, b, l: n > 1, r: k + spanN(e) - n > b}); } }));
   bars.forEach(x => { let L = lanes.findIndex(end => end < x.a); if (L < 0) { L = lanes.length; lanes.push(-1); } lanes[L] = x.b; x.L = L; });
   const R = lanes.length;
-  return `<div class="wkad sp" style="grid-template-columns:${cols}">${lab ? `<div style="grid-row:1/${R + 2}"></div>` : ""}${bars.map(x => `<div class="adc" style="grid-row:${x.L + 1};grid-column:${x.a + o}/${x.b + o + 1}">${adChip(x.e, null, x)}</div>`).join("")}${per.map((l, k) => `<div class="adc" style="grid-row:${R + 1};grid-column:${k + o}">${l.filter(e => spanN(e) < 2).map(e => adChip(e)).join("")}</div>`).join("")}</div>`; };
+  return `<div class="wkad sp" style="grid-template-columns:${cols}">${lab ? `<div style="grid-row:1/${R + 2}"></div>` : ""}${days.map((d, k) => `<i class="adsep ${sameD(d, TD) ? "on" : ""} ${isWE(d) ? "we" : ""}" style="grid-row:1/${R + 2};grid-column:${k + o}"></i>`).join("")}${bars.map(x => `<div class="adc" style="grid-row:${x.L + 1};grid-column:${x.a + o}/${x.b + o + 1}">${adChip(x.e, null, x)}</div>`).join("")}${per.map((l, k) => `<div class="adc" style="grid-row:${R + 1};grid-column:${k + o}">${l.filter(e => spanN(e) < 2).map(e => adChip(e)).join("")}</div>`).join("")}</div>`; };
 /* linea dell'ora come Notion Calendar (prova ?ora=notion): tenue su tutta la settimana, piena sul giorno di oggi, l'ora in una pillola a sinistra */
 const nowWk = (days, H, k) => NOWL.v !== "notion" || !days.some(d => sameD(d, TD)) || NOW_MIN < TL0 * 60 || NOW_MIN > TL1 * 60 ? ""
   : k === "p" ? `<span class="nowp" style="top:${(NOW_MIN - TL0 * 60) / 60 * H}px">${hhmm(NOW_MIN)}</span>` : `<div class="nowall" style="top:${8 + (NOW_MIN - TL0 * 60) / 60 * H}px"></div>`;
@@ -4328,7 +4355,7 @@ function calPhoneDay(){
   const m = monday(state.anchor);
   return `<div class="pday"><div class="wstrip">${Array.from({length:7}, (_,i) => { const d = addD(m, i);
     return `<button data-cd2="${key(d)}" class="${sameD(d,state.anchor)?"on":""} ${sameD(d,TD)?"today":""}">${GG[i][0]}<b>${d.getDate()}</b><i>${itemsOn(d).filter(x => !x.g).slice(0,3).map(x => `<span style="background:${x.stato==="da_ripianificare"?"var(--warn)":areaColor(x.area)}"></span>`).join("")}</i></button>`; }).join("")}</div>
-    ${adRow([state.anchor], "1fr", false)}<div class="tlwrap" id="ptl">${timelineFor(state.anchor, 48, {labels:true, hint:true})}</div></div>`;
+    ${adRow([state.anchor], "1fr", false)}<div class="tlwrap" id="ptl">${timelineFor(state.anchor, 48, {labels:true})}</div></div>`;   // 5 dicembre 2026: senza "Libero … trascina qui"
 }
 const hhs = m => m % 60 ? hhmm(m).replace(/^0/, "") : String(Math.floor(m / 60));   // ora breve: "9", "10:30"
 function calMonth(){
@@ -4745,10 +4772,16 @@ function renderKaiFace(){
   const projOn = state.screen === "obiettivi" && state.projOpen && M(state.projOpen);
   const projPage = projOn && state.projMode === "page";
   const withDet = state.screen === "obiettivi" && state.gopen && state.gsel;
-  const withDay = !withDet && ((state.screen === "piano" && state.right) || (projPage && state.projDay));
   const KNB = KBAR.v === "notion" && !phoneMQ.matches; document.body.classList.toggle("nbar", KNB); document.body.classList.toggle("nowl", NOWL.v === "notion");
-  $("#face").innerHTML = `<div class="kapp ${withDay?"withday":""} ${KNB ? "nb" : ""}">${KNB ? `<div class="ntb"><span class="ntl"></span></div>` : ""}
-    <nav class="rail">${NAV.map(([k,l,ic]) => `<button class="nav ${navOn(k)?"on":""}" data-s="${k}" data-tip="${l}" aria-label="${l}">${ic}${k==="azioni"&&ripCount()?`<span class="b"></span>`:""}</button>`).join("")}<button class="nav set ${state.screen === "impostazioni" ? "on" : ""}" data-s="impostazioni" data-tip="Impostazioni" aria-label="Impostazioni">${ICO("gear", 18, 1.7)}</button><button class="nav av ${state.screen === "profilo" ? "on" : ""}" data-s="profilo" data-tip="Profilo" aria-label="Profilo">${AVATAR(28)}</button></nav>
+  /* 5 dicembre 2026, prova: Kairos con la stessa struttura del Calendario. La barra delle sezioni ha i nomi scritti; chiusa sparisce
+     e scivola fuori da sinistra passandoci sopra. La giornata c'è in ogni pagina: chiusa esce da destra, il pulsante resta sempre lì */
+  const withDay = !withDet && (KNB ? !!state.right || (projPage && state.projDay) : ((state.screen === "piano" && state.right) || (projPage && state.projDay)));
+  const ksbOpen = state.ksbOpen ?? LS("kairos-ksb", "open") === "open";
+  const nl = l => KNB ? `<span class="nl">${l}</span>` : "";
+  const CAL31 = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M5.3 6.6c-.2-1.6 1-3.1 2.6-3.1h8.2c1.6 0 2.8 1.5 2.6 3.1L18.1 12l.6 5.4c.2 1.6-1 3.1-2.6 3.1H7.9c-1.6 0-2.8-1.5-2.6-3.1L5.9 12z"/><text x="12" y="15.4" text-anchor="middle" font-size="8" font-weight="700" fill="currentColor" stroke="none" font-family="system-ui,-apple-system,sans-serif">31</text></svg>`;
+  const kntb = KNB ? `<div class="ntb"><span class="ntl"></span><button class="ibtn ntsb" data-ksb title="${ksbOpen ? "Chiudi la barra" : "Tienila aperta"}" aria-label="Barra delle sezioni">${PANEL(true, ksbOpen, 18)}</button><button class="ibtn ntk ntc" data-flip title="Apri Kairos Calendar" aria-label="Apri Kairos Calendar">${CAL31}</button><span class="sp"></span>${pills()}<button class="ibtn ntrs ntday ${withDay ? "on" : ""}" data-kday title="${withDay ? "Chiudi la giornata" : "La giornata: passaci sopra per vederla, clicca per tenerla aperta"}" aria-label="La giornata">${PANEL(false, withDay, 18)}</button></div>` : "";
+  $("#face").innerHTML = `<div class="kapp ${withDay?"withday":""} ${KNB ? "nb" : ""} ${KNB && ksbOpen ? "ko" : ""}">${kntb}${KNB && !ksbOpen ? `<span class="nbedge"></span>` : ""}${KNB && !withDay && !withDet ? `<span class="nbedge r"></span>` : ""}
+    <nav class="rail">${NAV.map(([k,l,ic]) => `<button class="nav ${navOn(k)?"on":""}" data-s="${k}" data-tip="${l}" aria-label="${l}">${ic}${nl(l)}${k==="azioni"&&ripCount()?`<span class="b"></span>`:""}</button>`).join("")}<button class="nav set ${state.screen === "impostazioni" ? "on" : ""}" data-s="impostazioni" data-tip="Impostazioni" aria-label="Impostazioni">${ICO("gear", 18, 1.7)}${nl("Impostazioni")}</button><button class="nav av ${state.screen === "profilo" ? "on" : ""}" data-s="profilo" data-tip="Profilo" aria-label="Profilo">${AVATAR(28)}${nl("Profilo")}</button></nav>
     <main id="main"></main>
     <div class="kfabw" id="kfabw"><div class="kdial"><div class="kpanel" role="menu" aria-label="Cosa vuoi creare?"><div class="kphead">Cosa vuoi creare?</div>${QDIAL.map(d => d === "-" ? `<div class="ksep"></div>` : `<button class="kit" role="menuitem" data-qnew="${d[0]}"><span class="ic">${d[3]}</span><span class="tx"><b>${d[1]}${d[0] === "azione" ? "<kbd>N</kbd>" : ""}</b><small>${d[2]}</small></span></button>`).join("")}</div></div><button class="kfab ${state.qadd ? "open" : ""}" id="kfab" data-qadd aria-label="Aggiungi (N)" aria-haspopup="menu">${ICO("plus", 22, 2.4)}</button></div>
     <aside class="${withDet?"gside "+state.peekSide+(state.peekIn?" enter":""):"day"}" id="day"></aside>
@@ -4757,11 +4790,16 @@ function renderKaiFace(){
   ({impostazioni:renderSettings, profilo:renderProfile, home:renderHome, ripianifica:() => renderActions(true), scadenze:renderDue, piano:renderPlan, obiettivi: projPage ? renderProjPage : renderGoals, azioni:renderActions, revisione:renderReview})[state.screen]();
   if (state.qadd) renderQuickAdd();
   if (projOn && !projPage) renderProjModal();
-  if (withDay) renderDay();
+  if (withDay || (KNB && !withDet)) renderDay();
   if (withDet) { renderGoalSide(); placePeek(); }
   placeFab();
   state.peekIn = false;
   bindCommon();
+  if (KNB) {
+    $$("[data-flip]").forEach(b => b.onclick = () => flip());
+    const ks = $("[data-ksb]"); if (ks) ks.onclick = () => { state.ksbOpen = !ksbOpen; try { localStorage.setItem("kairos-ksb", state.ksbOpen ? "open" : "closed"); } catch (e) {} render(); };
+    const kd = $("[data-kday]"); if (kd) kd.onclick = () => { const on = !withDay; state.right = on; if (projPage) state.projDay = on; render(); };
+  }
 }
 /* Il pannello si apre accanto al riquadro scelto, dal lato dove c'è più spazio, a 12 px dal suo
    bordo (29 novembre 2026: prima stava sul bordo opposto della pagina, lontano dal riquadro).
@@ -4770,7 +4808,7 @@ function renderKaiFace(){
 function placeFab(){
   const f = $("#kfabw"), kapp = $(".kapp"); if (!f || !kapp || phoneMQ.matches) return;
   const k = kapp.getBoundingClientRect(), side = $("#day"); let r = 0;
-  if (side && side.offsetWidth) { const sr = side.getBoundingClientRect(); if (sr.right > k.right - 40 && sr.width > 40) r = k.right - sr.left; }
+  if (side && side.offsetWidth && getComputedStyle(side).position !== "fixed") { const sr = side.getBoundingClientRect(); if (sr.right > k.right - 40 && sr.width > 40) r = k.right - sr.left; }
   f.style.right = r + 26 + "px";
 }
 addEventListener("resize", () => placeFab());
