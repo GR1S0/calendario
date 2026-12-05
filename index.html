@@ -1457,6 +1457,9 @@ body[data-azi=bordo] .az .rw:hover .aico,body[data-azi=fuori] .az .rw:hover .aic
 .plist .goal{border:0 !important;border-radius:16px;padding:14px 14px 10px;margin-bottom:10px;background-color:var(--col)}
 .plist .goal[data-ar]{background-image:linear-gradient(145deg,color-mix(in srgb,var(--ac) 17%,transparent) 0%,color-mix(in srgb,var(--ac) 6%,transparent) 55%,transparent 100%)}
 .plist .goal .acts{margin:6px 0 0 0}
+/* il nome dell'area sopra i suoi riquadri, nel Piano sul telefono (5 dicembre 2026) */
+.pgh{display:flex;align-items:center;gap:7px;margin:16px 4px 8px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+.pgh i{width:8px;height:8px;border-radius:50%;background:var(--lav)} .pgh i[data-ar=P]{background:#FF8A2E}
 /* Piano sul telefono: il banner "Da ripianificare" */
 .ripban{display:flex;align-items:center;gap:10px;margin:0 16px 12px;width:calc(100% - 32px);padding:11px 12px 11px 12px;border-radius:14px;background:color-mix(in srgb,var(--warn) 11%,var(--col));color:var(--warn);text-align:left}
 .ripban .ri{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:color-mix(in srgb,var(--warn) 20%,transparent)}
@@ -3557,7 +3560,7 @@ const ringCls = a => ({da_ripianificare:"rip", in_corso:"half", in_attesa:"wait"
 const OPEN = ["da_fare","in_corso","in_attesa"];
 const blockOf = a => blocks.find(b => b.a === a.id);
 const whenOf = b => b.d === TODAY ? `oggi ${hhmm(b.s)}` : `${DAYS[b.d][0].toLowerCase()} ${hhmm(b.s)}`;
-const linkOf = a => { const g = goalOf(a); if (g) return [g.area, g.breve]; if (a.ms) return [M(a.ms).area, M(a.ms).breve]; return [null, "Senza obiettivo"]; };
+const linkOf = a => { const g = goalOf(a); if (g) return [g.area, g.breve]; if (a.ms) return [M(a.ms).area, M(a.ms).breve]; const ar = areaOf(a); return [ar, `${AREA[ar]} · il resto`]; };
 /* icona dei pannelli, versione A (3 dicembre 2026): la riga sta dalla parte del pannello, e quella parte è piena quando è aperto */
 const PANEL = (left, open, px = 16) => sv(`<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M${left ? 9 : 15} 4v16"/>` + (open ? (left
   ? '<path d="M9 4H5.5A2.5 2.5 0 0 0 3 6.5v11A2.5 2.5 0 0 0 5.5 20H9z" fill="currentColor" stroke="none" opacity=".5"/>'
@@ -4641,7 +4644,7 @@ const actList = (key, open, max=3) => { const ex = state.more[key], shown = ex ?
 /* 4 dicembre 2026: «Nuova azione» nel Piano scrive nella colonna in cui sta (obiettivo, progetto o senza obiettivo) */
 function planAdd(key, t, dur){
   const a = {id: "a" + (++uid), t, dur, stato: "da_fare"};
-  if (key === "off") a.area = state.filter === "L" || state.filter === "P" ? state.filter : "P";
+  if (key.startsWith("off")) a.area = key.slice(4) || (state.filter === "L" || state.filter === "P" ? state.filter : "P");
   else if (G(key)) { const cur = milestones.find(m => m.goal === key && !["raggiunto","abbandonato"].includes(m.stato) && !m.futuro);
     if (cur) a.ms = cur.id; else a.goal = key; }
   else a.ms = key;
@@ -4651,16 +4654,22 @@ function planAdd(key, t, dur){
 /* --- Piano --- */
 function planGroups(){
   const out = [];
-  goals.filter(g => g.stato !== "abbandonato" && okArea(g.area)).forEach(g => {
+  const byArea = arr => ["L", "P"].flatMap(ar => arr.filter(x => x.area === ar));
+  byArea(goals.filter(g => g.stato !== "abbandonato" && okArea(g.area))).forEach(g => {
     const [d,t,u] = goalProgress(g), mins = minsOf(a => goalOf(a) === g);
     out.push({key:g.id, go:g.id, area:g.area, titolo:g.breve, meta:`${d}/${t} ${u} · ${ore(mins/60)} h in settimana`, warn:!mins, pct:t?d/t:0, n:t, f:d, sc:stCol(g.stato), open:actions.filter(a => goalOf(a) === g && OPEN.includes(a.stato))});
   });
-  milestones.filter(m => !m.goal && okArea(m.area)).forEach(m => { const [d,t] = msProgress(m);
+  byArea(milestones.filter(m => !m.goal && okArea(m.area))).forEach(m => { const [d,t] = msProgress(m);
     const mins = minsOf(a => a.ms === m.id);
     out.push({key:m.id, go:m.id, area:m.area, titolo:m.breve, meta:`${m.cliente ? esc(C(m.cliente).nome) : "Progetto"} · entro ${m.a}`, warn:!mins, pct:t?d/t:0, n:t, f:d, sc:stCol(m.stato), open:actions.filter(a => a.ms === m.id && OPEN.includes(a.stato))}); });
-  const off = actions.filter(a => isOff(a) && okArea(areaOf(a)) && OPEN.includes(a.stato));
-  out.push({key:"off", off:true, titolo:"Senza obiettivo", meta:`${ore(weekSplit()[1]/60)} h in settimana`, open:off});
-  return out;
+  // le azioni senza obiettivo: "il resto" di ogni area, in fondo alla sua area
+  const res = [];
+  ["L", "P"].filter(okArea).forEach(ar => {
+    const off = actions.filter(a => isOff(a) && areaOf(a) === ar && OPEN.includes(a.stato));
+    const mins = blocks.reduce((t, b) => { const a = A(b.a); return a && isOff(a) && areaOf(a) === ar && a.stato !== "da_ripianificare" ? t + b.dur : t; }, 0);
+    res.push({key:"off:" + ar, off:true, area:ar, titolo:`${AREA[ar]} · il resto`, meta:`${ore(mins/60)} h in settimana`, open:off});
+  });
+  return ["L", "P"].flatMap(ar => [...out.filter(g => g.area === ar), ...res.filter(g => g.area === ar)]);
 }
 function renderPlan(){
   const [tg, tr] = weekSplit();
@@ -4671,12 +4680,12 @@ function renderPlan(){
     ${gr.warn && !gr.off ? `<button class="pwarn" data-pw aria-label="Nessun blocco questa settimana" data-tip="Nessun blocco questa settimana"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18.2A2 2 0 0 0 3.5 21h17a2 2 0 0 0 1.7-2.8L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></button>` : ""}<div class="pcm">${gr.meta}</div>${gr.off?"":segs(gr.n, gr.f, -1, gr.sc).replace(/^<span class="(seg|bar)/, `<span data-k="${gr.key}" class="pbar $1`)}`;   /* 3 dicembre 2026: segmenti come negli Obiettivi */
   const body = (state.pv === "elenco" || ph)
     ? `<div class="scroll" id="pscroll"><div class="plist"><button class="pseason" id="pseason"><b>${SEASON.nome}</b><span class="w">${Array.from({length:SN},(_,i)=>`<i class="${i<SEASON.settimana-1?"f":i===SEASON.settimana-1?"c":""}"></i>`).join("")}</span><em>${SEASON.settimana}/${SN} · obiettivi ›</em></button>${(false ? ["L","P","off"] : ["all"]).map(k => { const gs = k === "all" ? groups : k === "off" ? groups.filter(g => g.off) : groups.filter(g => !g.off && g.area === k); if (!gs.length) return "";
-      return `${k === "L" || k === "P" ? `<div class="pban"><div class="ph" style="${fotoBg(k)}"></div><b>${AREA[k]}</b></div>` : ""}${gs.map(gr => `<section class="goal hov ${gr.off?"off":""}" ${gr.off ? "" : `data-ar="${gr.area}"`}><div class="pch">${head(gr)}</div><div class="acts">${actList(gr.key, gr.open, 3)}</div></section>`).join("")}`; }).join("")}</div></div>`
+      return `${k === "L" || k === "P" ? `<div class="pban"><div class="ph" style="${fotoBg(k)}"></div><b>${AREA[k]}</b></div>` : ""}${gs.map((gr, i) => `${ph && state.filter !== "L" && state.filter !== "P" && (i === 0 || gs[i - 1].area !== gr.area) ? `<div class="pgh"><i data-ar="${gr.area}"></i>${AREA[gr.area]}</div>` : ""}<section class="goal hov ${gr.off?"off":""}" data-ar="${gr.area}"><div class="pch">${head(gr)}</div><div class="acts">${actList(gr.key, gr.open, 3)}</div></section>`).join("")}`; }).join("")}</div></div>`
     : false   // Piano con le foto: messo da parte il 1 dicembre 2026, da ripensare
     ? `<div class="board pfoto">${["L","P"].map(ar => { const gs = groups.filter(g => !g.off && g.area === ar); if (!gs.length) return "";
         return `<div class="pgrp"><div class="ph" style="${fotoBg(ar, "linear-gradient(180deg,rgba(14,14,18,.10),rgba(14,14,18,.35) 40%,rgba(14,14,18,.80))")}"></div><div class="pgl"><b>${AREA[ar]}</b><span class="cn">${gs.length}</span></div><div class="pgc">${gs.map(gr => `<section class="pc hov"><div class="pch">${head(gr)}</div><div class="pcb">${actList(gr.key, gr.open, 4)}</div></section>`).join("")}</div></div>`; }).join("")}
         ${groups.filter(g => g.off).map(gr => `<div class="pgrp off"><div class="pgc"><section class="pc hov off"><div class="pch">${head(gr)}</div><div class="pcb">${actList(gr.key, gr.open, 4)}</div></section></div></div>`).join("")}</div>`
-    : `<div class="board nocol">${groups.map(gr => `<section class="pc hov ${gr.off?"off":""}" ${gr.off ? "" : `data-ar="${gr.area}"`}><div class="pch">${head(gr)}</div><div class="pcb">${actList(gr.key, gr.open, 4)}</div>${gr.off ? "" : `<div class="pcico" title="${AREA[gr.area]}">${AICON(gr.area, 220)}</div>`}</section>`).join("")}</div>`;
+    : `<div class="board nocol">${groups.map(gr => `<section class="pc hov ${gr.off?"off":""}" data-ar="${gr.area}"><div class="pch">${head(gr)}</div><div class="pcb">${actList(gr.key, gr.open, 4)}</div>${gr.off ? "" : `<div class="pcico" title="${AREA[gr.area]}">${AICON(gr.area, 220)}</div>`}</section>`).join("")}</div>`;
   $("#main").innerHTML = `
     <header class="top"><h1>Questa settimana</h1>${hmeta(`${DAYS[0][1]}${WEEK0.getMonth() !== addD(WEEK0, 6).getMonth() ? " " + MS3[WEEK0.getMonth()] : ""}–${DAYS[6][1]} ${MS3[addD(WEEK0, 6).getMonth()]}`, SEASON.settimana ? `Settimana ${SEASON.settimana} di ${SN}` : `${SEASON.nome} dal ${SEASON.da}`)}<span class="sp"></span>
       <span class="hrs desk"><b>${ore(tg/60)} h</b> obiettivi · <b>${ore(tr/60)} h</b> altro</span>${phoneMQ.matches ? ordBtn("piano") : ""}${pills()}${state.right ? "" : dayBtn()}</header>
@@ -5657,16 +5666,17 @@ const QTYPES = [["azione","Azione"],["traguardo","Traguardo"],["obiettivo","Obie
 const QDIAL = [["progetto","Progetto","un lavoro con una consegna",ICO("folder2", 18, 1.8)],["journey","Journey","un percorso personale",ICO("route", 18, 1.8)],"-",
   ["obiettivo","Obiettivo",`un risultato entro il ${SEASON.a}`,ICO("target", 18, 1.8)],["traguardo","Traguardo","una tappa di un obiettivo",ICO("flag", 18, 1.8)],["azione","Azione","una cosa da fare",ICO("chk", 18, 1.8)]];   // dall'alto: l'azione resta la più vicina al "+"
 const JICONS = ["route","compass","heart","leaf","plane","book","coin","bolt"];   // le icone tra cui scegliere per un journey
-const qDefaults = type => ({type, t:"", due: type === "traguardo" ? todayStr(14) : "", time:null, rep:"", rem:"", link:"",
+const qDefaults = type => ({type, t:"", due: type === "traguardo" ? todayStr(14) : "", time:null, rep:"", rem:"", link: type === "azione" ? (state.filter === "L" ? "off:L" : "off:P") : "",
   goal: (goals.find(g => g.stato !== "abbandonato") || goals[0] || {}).id, area: state.filter === "P" ? "P" : "L", mis:"traguardi", num:"", unita:"", cliente:"", journey:"", jico:"route"});
 /* modificare un'azione già creata (5 dicembre 2026): la stessa finestra del "+", già compilata */
+const linkKey = a => a.ms ? a.ms : a.goal ? "g:" + a.goal : "off:" + areaOf(a);
 const repKeyOf = r => !r || !r.unit ? "" : r.unit === "giorno" ? "g" : r.unit === "mese" ? "m" : r.unit === "anno" ? "a"
   : r.unit === "settimana" ? (r.n === 2 ? "s2" : (r.days || []).length === 5 ? "f" : "s") : "";
 function openEdit(id){
   const a = A(id); if (!a) return; clearPops();
   const d = a.due ? dueDate(a.due) : null, rep = repKeyOf(a.rip), due = d ? dueKey(d) : "";
   state.qadd = {...qDefaults("azione"), edit: a.id, t: a.t, due, due0: due, time: a.time != null ? a.time : null, rep, rep0: rep,
-    rem: a.rem || "", link: a.ms ? a.ms : a.goal ? "g:" + a.goal : ""};
+    rem: a.rem || "", link: linkKey(a)};
   state.qanim = true; K.suono.premi(); render();
 }
 function openQuick(type){ clearPops(); state.qadd = qDefaults(type); state.qanim = true; state.qfocus = true; K.suono.premi(); render(); }
@@ -5704,7 +5714,7 @@ function renderQuickAdd(){
   const body = q.type === "azione" ? `<input class="qin" id="qt" placeholder="Cosa devi fare?" value="${esc(q.t)}" autocomplete="off">
       <div class="qlab">Scadenza</div><button class="qdate ${q.due ? "set" : ""}" data-qpick>${ICO("calchk", 17, 1.8)}<span>${dueSummary(q)}</span>${ICO("chev", 15, 2)}</button>
       ${q.edit && blocksAhead(q.edit).length ? (bs => `<div class="qlab">In calendario</div><div class="qdate set" style="cursor:default">${ICO("clock", 17, 1.8)}<span style="${q.unplan ? "text-decoration:line-through;opacity:.55" : ""}">${bs.map(b => `${dayName(fromKey(b.date))} ${hhmm(b.s)}–${hhmm(b.s + b.dur)}`).join(", ")}</span><button class="btn ghost" data-qunplan style="flex:none;width:auto;margin-left:auto;padding:5px 12px">${q.unplan ? "Rimetti" : "Togli"}</button></div>${q.unplan ? `<p class="qnote" style="margin:2px 2px 0;font-size:12.5px;color:var(--faint)">Quando salvi esce dal calendario e resta tra le azioni, con la sua scadenza.</p>` : ""}`)(blocksAhead(q.edit)) : ""}
-      <div class="qlab">Di cosa fa parte</div><select class="qsel" id="qlink"><option value="">Nessun obiettivo o progetto</option>${goals.filter(g => g.stato !== "abbandonato" && !msOpen.some(m => m.goal === g.id)).map(g => `<option value="g:${g.id}" ${q.link === "g:" + g.id ? "selected" : ""}>${esc(g.breve || g.titolo)}</option>`).join("")}${msOpen.map(m => `<option value="${m.id}" ${q.link === m.id ? "selected" : ""}>${esc(m.goal ? G(m.goal).breve + " · " + m.titolo : m.breve || m.titolo)}</option>`).join("")}</select>`
+      <div class="qlab">Di cosa fa parte</div><select class="qsel" id="qlink"><option value="off:L" ${q.link === "off:L" ? "selected" : ""}>Lavoro · il resto</option><option value="off:P" ${q.link === "off:P" ? "selected" : ""}>Personale · il resto</option>${goals.filter(g => g.stato !== "abbandonato" && !msOpen.some(m => m.goal === g.id)).map(g => `<option value="g:${g.id}" ${q.link === "g:" + g.id ? "selected" : ""}>${esc(g.breve || g.titolo)}</option>`).join("")}${msOpen.map(m => `<option value="${m.id}" ${q.link === m.id ? "selected" : ""}>${esc(m.goal ? G(m.goal).breve + " · " + m.titolo : m.breve || m.titolo)}</option>`).join("")}</select>`
     : q.type === "traguardo" ? `<input class="qin" id="qt" placeholder="Il traguardo, per esempio: video 7 e 8 montati" value="${esc(q.t)}" autocomplete="off">
       <div class="qlab">Di quale obiettivo</div><select class="qsel" id="qgoal">${goals.filter(g => g.stato !== "abbandonato").map(g => `<option value="${g.id}" ${q.goal === g.id ? "selected" : ""}>${esc(g.breve || g.titolo)}</option>`).join("")}</select>
       <div class="qlab">Entro</div><button class="qdate ${q.due ? "set" : ""}" data-qpick>${ICO("calchk", 17, 1.8)}<span>${dueSummary(q)}</span>${ICO("chev", 15, 2)}</button>`
@@ -5747,9 +5757,9 @@ function renderQuickAdd(){
     if (q.type === "azione" && q.edit) {
       const a = A(q.edit); if (!a) { state.qadd = null; render(); return; }
       a.t = q.t.trim();
-      if (q.link !== (a.ms ? a.ms : a.goal ? "g:" + a.goal : "")) { const ar = areaOf(a);
-        a.ms = q.link && !q.link.startsWith("g:") ? q.link : undefined; a.goal = q.link && q.link.startsWith("g:") ? q.link.slice(2) : undefined;
-        a.area = q.link ? undefined : (a.area || ar); }
+      if (q.link !== linkKey(a)) { const off = q.link.startsWith("off:");
+        a.ms = !off && !q.link.startsWith("g:") ? q.link : undefined; a.goal = !off && q.link.startsWith("g:") ? q.link.slice(2) : undefined;
+        a.area = off ? q.link.slice(4) : undefined; }
       a.due = q.due || undefined; a.time = q.due && q.time != null ? q.time : undefined; a.rem = q.due && q.rem ? q.rem : undefined;
       // la ripetizione si ricalcola solo se cambia, o se cambia il giorno (le settimanali ripartono dal giorno nuovo)
       if (!q.due || !q.rep) a.rip = undefined;
@@ -5757,7 +5767,8 @@ function renderQuickAdd(){
       if (q.unplan) unschedule(a);
       state.qadd = null; K.suono.premi(); render(); toast(q.unplan ? "Tolta dal calendario" : "Azione aggiornata"); return; }
     if (q.type === "azione") {
-      actions.push({id: "a" + (++uid), t: q.t.trim(), ms: q.link && !q.link.startsWith("g:") ? q.link : undefined, goal: q.link && q.link.startsWith("g:") ? q.link.slice(2) : undefined, area: q.link ? undefined : (state.filter === "L" ? "L" : "P"), dur: 30, stato: "da_fare", due: q.due || undefined,
+      const off = !q.link || q.link.startsWith("off:");
+      actions.push({id: "a" + (++uid), t: q.t.trim(), ms: !off && !q.link.startsWith("g:") ? q.link : undefined, goal: !off && q.link.startsWith("g:") ? q.link.slice(2) : undefined, area: off ? (q.link ? q.link.slice(4) : state.filter === "L" ? "L" : "P") : undefined, dur: 30, stato: "da_fare", due: q.due || undefined,
         time: q.due && q.time != null ? q.time : undefined, rem: q.due && q.rem ? q.rem : undefined, rip: q.due && q.rep ? repFromKey(q.rep, dueDate(q.due)) : undefined});
       state.qadd = null; render(); sorrisoMini("Aggiunta", q.t.trim()); return; }
     if (q.type === "traguardo") {
