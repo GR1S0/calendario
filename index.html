@@ -1845,6 +1845,9 @@ html.wco body.nbar{--tb:48px}
 .ntb .cvbtn{height:28px;padding:0 10px 0 12px}
 .ntb .nav3.pillola{padding:2px} .ntb .nav3.pillola .ibtn{height:24px}
 .ntb .ntrs,.ntb .ibtn.rsbo{height:28px;width:28px}
+/* le icone della barra tutte da 17 come Da ripianificare, al centro del pulsante (prima il margine dei pulsanti le schiacciava a 14 o le spostava) */
+.ntb .ntsb,.ntb .ntk,.ntb .ntrs{padding:0;display:grid;place-items:center}
+.ntb .ntsb svg,.ntb .ntk svg,.ntb .ntrs svg{width:17px;height:17px;flex:none}
 .capp.nb > .csb,.capp.nb > .cmain,.capp.nb > .rsb,.kapp.nb > .rail,.kapp.nb > main,.kapp.nb > .day,.kapp.nb > .gside{border-top:0!important;grid-row:2}
 .capp.nb > .csb{padding-top:14px}
 .capp.nb > .csb .csbh,.capp.nb > .csb .csbt{display:none}
@@ -4796,7 +4799,8 @@ function renderKaiFace(){
   const withDay = !withDet && (KNB ? !!state.right || (projPage && state.projDay) : ((state.screen === "piano" && state.right) || (projPage && state.projDay)));
   const ksbOpen = state.ksbOpen ?? LS("kairos-ksb", "open") === "open";
   const nl = l => KNB ? `<span class="nl">${l}</span>` : "";
-  const CAL31 = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M3.5 9V7.4c0-1.9 1.5-3.4 3.4-3.4h10.2c1.9 0 3.4 1.5 3.4 3.4V9z" fill="currentColor" stroke="none"/><rect x="3.5" y="4" width="17" height="16.5" rx="3.4"/><text x="12" y="17.4" text-anchor="middle" font-size="8.6" font-weight="700" fill="currentColor" stroke="none" font-family="-apple-system,system-ui,sans-serif" letter-spacing="-.3">31</text></svg>`;
+  /* 5 dicembre 2026: l'icona del Calendario ridotta all'essenziale, la cornice del foglio senza fascia col 31 centrato a occhio */
+  const CAL31 = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="4" width="17" height="16.5" rx="3.4"/><text x="12" y="12.4" text-anchor="middle" dominant-baseline="central" font-size="9.6" font-weight="750" fill="currentColor" stroke="none" font-family="-apple-system,system-ui,sans-serif" letter-spacing="-.4">31</text></svg>`;
   const kntb = KNB ? `<div class="ntb"><span class="ntl"></span><button class="ibtn ntsb" data-ksb title="${ksbOpen ? "Chiudi la barra" : "Tienila aperta"}" aria-label="Barra delle sezioni">${PANEL(true, ksbOpen, 18)}</button><button class="ibtn ntk ntc" data-flip title="Apri Kairos Calendar" aria-label="Apri Kairos Calendar">${CAL31}</button><span class="sp"></span>${FSEL()}<button class="ibtn ntrs ntday ${withDay ? "on" : ""}" data-kday title="${withDay ? "Chiudi la giornata" : "La giornata: passaci sopra per vederla, clicca per tenerla aperta"}" aria-label="La giornata">${PANEL(false, withDay, 18)}</button></div>` : "";
   $("#face").innerHTML = `<div class="kapp ${withDay?"withday":""} ${KNB ? "nb" : ""} ${KNB && ksbOpen ? "ko" : ""}">${kntb}${KNB && !ksbOpen ? `<span class="nbedge"></span>` : ""}${KNB && !withDay && !withDet ? `<span class="nbedge r"></span>` : ""}
     <nav class="rail">${NAV.map(([k,l,ic]) => `<button class="nav ${navOn(k)?"on":""}" data-s="${k}" data-tip="${l}" aria-label="${l}">${ic}${nl(l)}${k==="azioni"&&ripCount()?`<span class="b"></span>`:""}</button>`).join("")}<button class="nav set ${state.screen === "impostazioni" ? "on" : ""}" data-s="impostazioni" data-tip="Impostazioni" aria-label="Impostazioni">${ICO("gear", 18, 1.7)}${nl("Impostazioni")}</button><button class="nav av ${state.screen === "profilo" ? "on" : ""}" data-s="profilo" data-tip="Profilo" aria-label="Profilo">${AVATAR(28)}${nl("Profilo")}</button></nav>
