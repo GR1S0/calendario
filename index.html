@@ -1128,6 +1128,40 @@ body .ev.k.cc.fatta[data-fam]{background:color-mix(in srgb,var(--c) 8%,transpare
 .evx .emeet a.pend{color:var(--faint);font-style:italic;white-space:normal} .evx .emeet a[href]:hover{color:var(--ink)}
 .evx .emeet .gm{font-size:12px;font-weight:600} .evx .emeet a{flex:1;min-width:0;color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .evx .eadd{align-self:flex-start} .evx .ec > .btn.ghost{align-self:flex-start}
+/* 5 dicembre 2026, come Notion Calendar: righe di valori scritti, senza riquadri; quello che non ha un valore è più opaco */
+.evx .ec{gap:2px}
+.evx .xline{display:flex;align-items:center;gap:2px;min-height:30px;flex-wrap:wrap}
+.evx .xb,.evx .xd,.evx .xt{height:28px;padding:0 8px;border-radius:7px;background:transparent;color:var(--ink);font:inherit;font-size:13px;display:inline-flex;align-items:center;gap:7px;cursor:pointer;white-space:nowrap;transition:opacity .12s,background .12s}
+.evx .xb:hover,.evx .xd:hover,.evx .xt:hover{background:var(--col)}
+.evx .xb .ico{color:var(--muted)}
+.evx .dim{opacity:.42} .evx .dim:hover{opacity:.85}
+.evx .xd{position:relative} .evx .xd input{position:absolute;left:0;bottom:0;width:100%;height:100%;opacity:0;pointer-events:none;color-scheme:dark}
+.evx .arr{color:var(--faint);padding:0 3px}
+.evx .xline input[type=time]{width:62px;height:28px;background:transparent;font-size:13px;padding:0 6px;border-radius:7px}
+.evx .xline input[type=time]:hover,.evx .xline input[type=time]:focus{background:var(--col);outline:0}
+.evx .xline em{font-style:normal;color:var(--faint);font-size:12px;margin-left:6px}
+.evx .xopts{margin-left:-2px}
+.evx .xt:not(.on){opacity:.42} .evx .xt:not(.on):hover{opacity:.85}
+.evx .xt .ck{width:14px;height:14px;border-radius:4px;box-shadow:inset 0 0 0 1.5px currentColor;display:grid;place-items:center;font-style:normal;font-size:10px;font-weight:800;line-height:1}
+.evx .xt.on .ck{background:var(--ink);color:#26262C;box-shadow:none} .evx .xt .ck svg{width:11px;height:11px}
+.evx .xm{position:relative} .evx .xl{display:none}
+.evx .xm.open .xl{display:flex;flex-direction:column;position:absolute;left:0;top:calc(100% + 4px);z-index:6;min-width:210px;max-height:260px;overflow-y:auto;background:#303037;border-radius:10px;padding:4px;box-shadow:0 14px 34px rgba(8,8,12,.55)}
+.evx .xm.up.open .xl{top:auto;bottom:calc(100% + 4px)}
+.evx .xl [data-xv]{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:7px;font-size:12.5px;cursor:pointer;white-space:nowrap}
+.evx .xl [data-xv]:hover,.evx .xl [data-xv].on{background:var(--hover)}
+.evx .xl .xh{font-size:10.5px;font-weight:600;color:var(--faint);text-transform:uppercase;letter-spacing:.06em;padding:8px 9px 3px}
+.evx .xl .cdot{width:10px;height:10px;margin:0}
+.evx .dotsep{color:var(--faint);padding:0 2px}
+.evx .ein{background:transparent;height:30px;padding:0 8px} .evx .ein:hover,.evx .ein:focus{background:var(--col);box-shadow:none}
+.evx .ein::placeholder{color:var(--ink);opacity:.42}
+.evx .eta{height:auto;min-height:30px;padding:6px 8px;line-height:18px}
+.evx .eppl{margin:2px 0 4px 8px}
+.evx .emeet{min-height:30px;padding:0 3px 0 10px;border-radius:8px;gap:6px}
+.evx .emeet:not(.on) .gm{opacity:.42} .evx .emeet .sp{flex:1}
+.evx .emeet .xadd{height:24px;padding:0 10px;font-size:12px;border-radius:6px;background:var(--hover);color:var(--ink)}
+.evx .emeet .ibtn{height:24px;min-width:24px}
+.evx .xline .pp{height:26px}
+.adev .adt{font-style:normal;opacity:.7;font-variant-numeric:tabular-nums;margin-right:5px;flex:none}
 .evx .er:has(.eadd) .ec{flex-direction:row;flex-wrap:wrap}
 .evx .erow2{flex-direction:row;flex-wrap:wrap}
 .evx .eseg{display:inline-flex;background:var(--col);border-radius:8px;padding:2px}
@@ -3660,7 +3694,10 @@ const calHidden = id => CMODE.v !== "aree" && state.calHide && state.calHide[id]
 /* 5 dicembre 2026 · gli eventi di più giorni (tutto il giorno, come Holiday Bridge) stanno su ogni giorno che coprono:
    days = quanti giorni dura, dayOf = che giorno è di quelli (1 = il primo) */
 const evStart = e => e.d != null ? addD(WEEK0, e.d) : fromIso(e.date);
-const spanN = e => e.allDay && e.days > 1 ? e.days : 1;
+/* 5 dicembre 2026: anche un evento con l'orario può durare più giorni (finisce un altro giorno): allora sta nella riga in alto
+   come quelli di tutto il giorno, una barra sola sui giorni che copre */
+const longEv = e => !!e.allDay || (e.days || 1) > 1;
+const spanN = e => (e.days || 1) > 1 ? e.days : 1;
 const dayOf = (e, d) => Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - evStart(e)) / 864e5) + 1;
 const covers = (e, d) => { const n = dayOf(e, d); return n >= 1 && n <= spanN(e); };
 const partLab = (e, d) => spanN(e) > 1 && d ? `<em class="adn">${dayOf(e, d)} di ${spanN(e)}</em>` : "";
@@ -3668,9 +3705,9 @@ const bySpan = (x, y) => spanN(y) - spanN(x) || evStart(x) - evStart(y);   // ne
 function genEvents(d){ const k = iso(d); return GEV.filter(e => e.date === k || (spanN(e) > 1 && covers(e, d))); }
 function itemsOn(d){
   const i = baseIdx(d);
-  if (i < 0) return [...genEvents(d).filter(e => okArea(e.acc) && !calHidden(calOfEvent(e)) && (e.me !== false || state.board === "tutto")).map(e => ({...e, g:true, c:calCol(calOfEvent(e)), ad:!!e.allDay, ev:e, n:dayOf(e, d), of:spanN(e)})),
+  if (i < 0) return [...genEvents(d).filter(e => okArea(e.acc) && !calHidden(calOfEvent(e)) && (e.me !== false || state.board === "tutto")).map(e => ({...e, g:true, c:calCol(calOfEvent(e)), ad:longEv(e), ev:e, n:dayOf(e, d), of:spanN(e)})),
     ...FUT.filter(f => f.date === key(d) && A(f.a) && okArea(areaOf(A(f.a)))).map(f => ({s:f.s, dur:f.dur, t:A(f.a).t, g:false, area:areaOf(A(f.a)), stato:A(f.a).stato, c:calCol(calOfAction(A(f.a)))}))].sort((x, y) => x.s - y.s);
-  return [...gevents.filter(e => e.d === i && !e.allDay && okArea(e.acc)).map(e => ({s:e.s, dur:e.dur, t:e.t, g:true, acc:e.acc, c:calCol(calOfEvent(e)), ad:false})),
+  return [...gevents.filter(e => e.d === i && !longEv(e) && okArea(e.acc)).map(e => ({s:e.s, dur:e.dur, t:e.t, g:true, acc:e.acc, c:calCol(calOfEvent(e)), ad:false})),
     ...adFor(d).map(e => ({s:0, dur:0, t:e.t, g:true, acc:e.acc, c:calCol(calOfEvent(e)), ad:true, ev:e, n:dayOf(e, d), of:spanN(e)})),
     ...blocks.filter(b => b.d === i && A(b.a) && okArea(areaOf(A(b.a)))).map(b => ({s:b.s, dur:b.dur, t:A(b.a).t, g:false, area:areaOf(A(b.a)), stato:A(b.a).stato, c:calCol(calOfAction(A(b.a)))}))].sort((x, y) => x.s - y.s);
 }
@@ -3769,8 +3806,8 @@ function clearPops(){ state.cfab = false; state.cvSheet = false; state.ripSheet 
 /* la scelta di giorno e ora (2 dicembre 2026: tre proposte non bastavano) */
 function busyOn(date){
   const i = baseIdx(date);
-  if (i >= 0) return [...gevents.filter(x => x.d === i && !x.allDay).map(x => [x.s, x.s + x.dur]), ...blocks.filter(x => x.d === i).map(x => [x.s, x.s + x.dur])];
-  return [...genEvents(date).filter(x => !x.allDay && x.me !== false).map(x => [x.s, x.s + x.dur]), ...FUT.filter(f => f.date === key(date)).map(f => [f.s, f.s + f.dur])];
+  if (i >= 0) return [...gevents.filter(x => x.d === i && !longEv(x)).map(x => [x.s, x.s + x.dur]), ...blocks.filter(x => x.d === i).map(x => [x.s, x.s + x.dur])];
+  return [...genEvents(date).filter(x => !longEv(x) && x.me !== false).map(x => [x.s, x.s + x.dur]), ...FUT.filter(f => f.date === key(date)).map(f => [f.s, f.s + f.dur])];
 }
 function whenPicker(a, el, row, dayI = 0){
   const days = Array.from({length: 14}, (_, i) => addD(TD, i));
@@ -4188,10 +4225,10 @@ const bandsFor = (wd, H) => { if (BANDS_OFF) return "";
 function timeline(d, H, opts={}){
   const START = TL0, END = TL1;
   const evCls = e => CMODE.v === "cal" ? "cc" : CMODE.v === "bordo" ? "cb" : "";
-  const ev = gevents.filter(e => e.d === d && !e.allDay && okArea(e.acc) && !calHidden(calOfEvent(e)) && (e.me !== false || state.board === "tutto")).map(e => `<div class="ev g ${evCls(e)} ${e.me === false ? "ghost" : ""} ${e.dur <= 45 ? "sh" : ""} ${state.evDraft && state.evDraft.ref === gevents.indexOf(e) ? "editing" : ""}" data-gi="${gevents.indexOf(e)}" title="${esc(calName(calOfEvent(e)))}${e.me === false ? " · senza di te" : ""}" data-fam="${calFam(calOfEvent(e))}" style="top:${(e.s-START*60)/60*H + 1}px;height:${Math.max(EVMIN, e.dur/60*H-4)}px;z-index:${Math.round(e.s/15)};--c:${calCol(calOfEvent(e))}"><div class="n">${emo(e)}${e.meet ? ICO("vid", 11, 2) : ""}${esc(e.t)}</div>${Math.max(EVMIN, e.dur/60*H-2) >= EVMIN?`<div class="tm">${hhmm(e.s)}${e.rep && e.rep !== "no" ? ICO("rep", 10, 2.2) : ""}</div>`:""}</div>`).join("");
+  const ev = gevents.filter(e => e.d === d && !longEv(e) && okArea(e.acc) && !calHidden(calOfEvent(e)) && (e.me !== false || state.board === "tutto")).map(e => `<div class="ev g ${evCls(e)} ${e.me === false ? "ghost" : ""} ${e.dur <= 45 ? "sh" : ""} ${state.evDraft && state.evDraft.ref === gevents.indexOf(e) ? "editing" : ""}" data-gi="${gevents.indexOf(e)}" title="${esc(calName(calOfEvent(e)))}${e.me === false ? " · senza di te" : ""}" data-fam="${calFam(calOfEvent(e))}" style="top:${(e.s-START*60)/60*H + 1}px;height:${Math.max(EVMIN, e.dur/60*H-4)}px;z-index:${Math.round(e.s/15)};--c:${calCol(calOfEvent(e))}"><div class="n">${emo(e)}${esc(e.t)}</div>${Math.max(EVMIN, e.dur/60*H-2) >= EVMIN?`<div class="tm">${hhmm(e.s)}</div>`:""}</div>`).join("");
   const kb = blocks.map((b,i) => [b,i]).filter(([b]) => b.d === d && okArea(areaOf(A(b.a))) && !calHidden(calOfAction(A(b.a)))).map(([b,i]) => {
     const a = A(b.a), h = Math.max(EVMIN, b.dur/60*H - 4), kc = CMODE.v === "aree" ? areaColor(areaOf(a)) : calCol(calOfAction(a));
-    return `<div class="ev k ${b.dur <= 45 ? "sh" : ""} ${a.stato} ${isOff(a)?"off":""} ${state.sel===i?"sel":""} cc" draggable="true" data-b="${i}" title="${esc(calOfAction(a))}" data-fam="${calFam(calOfAction(a))}" style="top:${(b.s-START*60)/60*H + 1}px;height:${h}px;z-index:${Math.round(b.s/15)};--c:${kc}"><div class="n">${emo(a)}${esc(a.t)}</div>${h>=EVMIN?`<div class="tm">${hhmm(b.s)}–${hhmm(b.s+b.dur)}${a.rip && a.rip.unit ? ICO("rep", 10, 2.2) : ""}</div>`:""}</div>`;
+    return `<div class="ev k ${b.dur <= 45 ? "sh" : ""} ${a.stato} ${isOff(a)?"off":""} ${state.sel===i?"sel":""} cc" draggable="true" data-b="${i}" title="${esc(calOfAction(a))}" data-fam="${calFam(calOfAction(a))}" style="top:${(b.s-START*60)/60*H + 1}px;height:${h}px;z-index:${Math.round(b.s/15)};--c:${kc}"><div class="n">${emo(a)}${esc(a.t)}</div>${h>=EVMIN?`<div class="tm">${hhmm(b.s)}–${hhmm(b.s+b.dur)}</div>`:""}</div>`;
   }).join("");
   const hrs = opts.labels ? Array.from({length:END-START},(_,i) => `<div class="hr" style="top:${i*H}px"><span>${hhmm((START+i)*60)}</span></div>`).join("") : "";
   const now = d === TODAY ? `<div class="now" style="top:${(NOW_MIN-START*60)/60*H}px"></div>` : "";
@@ -4199,7 +4236,7 @@ function timeline(d, H, opts={}){
   if (opts.hint && d === TODAY && ![...blocks, ...gevents].some(x => x.d === d && x.s < 18.5*60 && x.s + x.dur > 17*60))
     hint = `<div class="hint" style="top:${(17*60-START*60)/60*H}px;height:${1.5*H-2}px">Libero 17:00–18:30 · trascina qui</div>`;
   const dr = state.evDraft, ghost = dr && dr.ref == null && dr.d === d && state.face === "cal"
-    ? `<div class="ev cc nev" data-fam="${calFam(dr.cal)}" style="top:${dr.allDay ? 0 : (dr.s-START*60)/60*H}px;height:${dr.allDay ? 18 : dr.dur/60*H-2}px;--c:${calCol(dr.cal)}"><div class="n">${emo(dr)}${esc(dr.t || "Nuovo evento")}</div>${dr.allDay ? "" : `<div class="tm">${hhmm(dr.s)}–${hhmm(dr.s+dr.dur)}</div>`}</div>` : "";
+    ? `<div class="ev cc nev" data-fam="${calFam(dr.cal)}" style="top:${dr.allDay ? 0 : (dr.s-START*60)/60*H}px;height:${dr.allDay ? 18 : Math.min(dr.dur, TL1*60 - dr.s)/60*H-2}px;--c:${calCol(dr.cal)}"><div class="n">${emo(dr)}${esc(dr.t || "Nuovo evento")}</div>${dr.allDay ? "" : `<div class="tm">${hhmm(dr.s)}–${hhmm(dr.s+dr.dur)}</div>`}</div>` : "";
   return `<div class="tl ${opts.cls||""}" data-d="${d}" data-h="${H}" style="height:${(END-START)*H}px">${bandsFor(d, H)}${hrs}${ev}${kb}${ghost}${now}${hint}</div>`;
 }
 /* 3 dicembre 2026: i giorni continuano di lato (una settimana prima, quattro dopo) e col trackpad scorrono liberi;
@@ -4276,8 +4313,8 @@ function schedOn(d){
   // 5 dicembre 2026: anche fuori da questa settimana gli eventi di tutto il giorno stanno in cima (prima finivano fra gli altri, senza ora giusta)
   const ad = adFor(d).map(e => ({ad:true, t:e.t, e, gi:gevents.indexOf(e), c:calOfEvent(e), part:partLab(e, d)}));
   const ev = i >= 0
-    ? gevents.filter(e => e.d === i && !e.allDay && okArea(e.acc) && !calHidden(calOfEvent(e)) && (e.me !== false || state.board === "tutto")).map(e => ({s:e.s, dur:e.dur, t:e.t, e, gi:gevents.indexOf(e), c:calOfEvent(e), ghost:e.me === false}))
-    : genEvents(d).filter(e => !e.allDay && okArea(e.acc) && !calHidden(calOfEvent(e))).map(e => ({s:e.s, dur:e.dur, t:e.t, e, c:calOfEvent(e)}));
+    ? gevents.filter(e => e.d === i && !longEv(e) && okArea(e.acc) && !calHidden(calOfEvent(e)) && (e.me !== false || state.board === "tutto")).map(e => ({s:e.s, dur:e.dur, t:e.t, e, gi:gevents.indexOf(e), c:calOfEvent(e), ghost:e.me === false}))
+    : genEvents(d).filter(e => !longEv(e) && okArea(e.acc) && !calHidden(calOfEvent(e))).map(e => ({s:e.s, dur:e.dur, t:e.t, e, c:calOfEvent(e)}));
   const kb = i >= 0 ? blocks.filter(b => b.d === i && okArea(areaOf(A(b.a))) && !calHidden(calOfAction(A(b.a)))).map(b => ({s:b.s, dur:b.dur, t:A(b.a).t, e:A(b.a), c:calOfAction(A(b.a)), k:true})) : [];
   const fut = FUT.filter(f => f.date === key(d)).map(f => ({s:f.s, dur:f.dur, t:A(f.a).t, e:A(f.a), c:calOfAction(A(f.a)), k:true}));
   return {ad, list:[...ev, ...kb, ...fut].sort((x, y) => x.s - y.s)};
@@ -4328,7 +4365,7 @@ function calMove(n){
 function timelineFor(d, H, opts={}){
   const i = baseIdx(d); if (i >= 0) return timeline(i, H, opts);
   const START = TL0, END = TL1;
-  const ev = genEvents(d).filter(e => !e.allDay && okArea(e.acc) && !calHidden(calOfEvent(e))).map(e => `<div data-fam="${calFam(calOfEvent(e))}" class="ev g ${CMODE.v === "cal" ? "cc" : CMODE.v === "bordo" ? "cb" : ""}" style="top:${(e.s-START*60)/60*H}px;height:${e.dur/60*H-2}px;--c:${calCol(calOfEvent(e))}"><div class="n">${emo(e)}${esc(e.t)}</div>${Math.max(EVMIN, e.dur/60*H-2) >= EVMIN?`<div class="tm">${hhmm(e.s)}</div>`:""}</div>`).join("");
+  const ev = genEvents(d).filter(e => !longEv(e) && okArea(e.acc) && !calHidden(calOfEvent(e))).map(e => `<div data-fam="${calFam(calOfEvent(e))}" class="ev g ${CMODE.v === "cal" ? "cc" : CMODE.v === "bordo" ? "cb" : ""}" style="top:${(e.s-START*60)/60*H}px;height:${e.dur/60*H-2}px;--c:${calCol(calOfEvent(e))}"><div class="n">${emo(e)}${esc(e.t)}</div>${Math.max(EVMIN, e.dur/60*H-2) >= EVMIN?`<div class="tm">${hhmm(e.s)}</div>`:""}</div>`).join("");
   const hrs = opts.labels ? Array.from({length:END-START},(_,k) => `<div class="hr" style="top:${k*H}px"><span>${hhmm((START+k)*60)}</span></div>`).join("") : "";
   const fut = FUT.filter(f => f.date === key(d)).map(f => { const a = A(f.a), c = calOfAction(a);
     return `<div class="ev k cc pianificata" data-fam="${calFam(c)}" style="top:${(f.s-START*60)/60*H + 1}px;height:${Math.max(EVMIN, f.dur/60*H-4)}px;--c:${calCol(c)}"><div class="n">${emo(a)}${esc(a.t)}</div><div class="tm">${hhmm(f.s)}–${hhmm(f.s+f.dur)}</div></div>`; }).join("");
@@ -4337,10 +4374,10 @@ function timelineFor(d, H, opts={}){
 /* la riga "tutto il giorno": compleanni e scadenze, sopra le ore (2 dicembre 2026) */
 const adFor = d => { const i = baseIdx(d);
   // questa settimana: i suoi eventi, più quelli di più giorni cominciati prima e che arrivano fin qui
-  const src = i < 0 ? genEvents(d) : [...gevents.filter(e => e.d === i || (spanN(e) > 1 && covers(e, d))), ...GEV.filter(e => spanN(e) > 1 && baseIdx(fromIso(e.date)) < 0 && covers(e, d))];
-  return src.filter(e => e.allDay && okArea(e.acc) && !calHidden(calOfEvent(e)) && (e.me !== false || state.board === "tutto")).sort(bySpan); };
+  const src = i < 0 ? (g => [...g, ...gevents.filter(e => spanN(e) > 1 && covers(e, d) && !g.some(x => x.id && x.id === e.id))])(genEvents(d)) : [...gevents.filter(e => e.d === i || (spanN(e) > 1 && covers(e, d))), ...GEV.filter(e => spanN(e) > 1 && baseIdx(fromIso(e.date)) < 0 && covers(e, d))];
+  return src.filter(e => longEv(e) && okArea(e.acc) && !calHidden(calOfEvent(e)) && (e.me !== false || state.board === "tutto")).sort(bySpan); };
 const giAttr = e => { const gi = gevents.indexOf(e); return gi >= 0 ? `data-gi="${gi}"` : ""; };
-const adChip = (e, d, cut = {}) => `<button class="adev ${cut.l ? "cl" : ""} ${cut.r ? "cr" : ""}" ${giAttr(e)} data-fam="${calFam(calOfEvent(e))}" style="--c:${calCol(calOfEvent(e))}" title="${esc(calOfEvent(e))}">${emo(e)}<span>${esc(e.t)}</span>${partLab(e, d)}</button>`;
+const adChip = (e, d, cut = {}) => `<button class="adev ${cut.l ? "cl" : ""} ${cut.r ? "cr" : ""}" ${giAttr(e)} data-fam="${calFam(calOfEvent(e))}" style="--c:${calCol(calOfEvent(e))}" title="${esc(calOfEvent(e))}">${emo(e)}${!e.allDay && (!d || dayOf(e, d) === 1) ? `<em class="adt">${hhmm(e.s)}</em>` : ""}<span>${esc(e.t)}</span>${partLab(e, d)}</button>`;
 /* più giorni insieme (settimana, 3 giorni): un evento di più giorni è una barra sola sopra i giorni che copre; gli altri sotto, giorno per giorno */
 const adRow = (days, cols, lab = true) => {
   const per = days.map(d => adFor(d)); if (!per.some(l => l.length)) return "";
@@ -4639,7 +4676,7 @@ const MEETNEW = "nuovo";
 const RRULE = (rep, date) => ({g: "RRULE:FREQ=DAILY", f: "RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR", s: `RRULE:FREQ=WEEKLY;BYDAY=${["SU","MO","TU","WE","TH","FR","SA"][date.getDay()]}`,
   m: `RRULE:FREQ=MONTHLY;BYMONTHDAY=${date.getDate()}`, a: "RRULE:FREQ=YEARLY"})[rep] || null;
 const meetUrl = m => m && m !== MEETNEW ? (/^https?:/.test(m) ? m : "https://" + m) : "";
-const newDraft = (d, s, dur) => ({d, s, dur, t:"", emoji:undefined, allDay:false, rep:"no", cal: inFascia(d, s) ? "Business" : "Griso's", link:"",
+const newDraft = (d, s, dur) => ({d, s, dur, t:"", emoji:undefined, allDay:false, days:1, rep:"no", cal: inFascia(d, s) ? "Business" : "Griso's", link:"",
   guests:[], perm:{mod:false, inv:false, see:true}, meet:null, loc:"", desc:"", notif:[10], busy:"occupato", vis:"predefinita"});
 function bindCreate(){
   $$(".capp .tl:not(.ro)").forEach(c => {
@@ -4688,30 +4725,42 @@ function renderEvEditor(){
   const ini = n => n.split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase();
   const fam = calFam(dr.cal), shown = (dr.emoji || autoEmo(dr.t) || "").trim();
   const goalsOpt = goals.filter(g => g.stato !== "abbandonato").map(g => [`g:${g.id}`, g.breve || g.titolo]), projOpt = milestones.filter(m => m.da).map(m => [`m:${m.id}`, m.breve || m.titolo]);
+  /* 5 dicembre 2026, come Notion Calendar: prima gli orari, poi il giorno (anche più giorni: inizio → fine), sotto "Tutto il giorno" e la ripetizione.
+     Pochi selettori: valori scritti che si cliccano; quello che non ha un valore è più opaco */
+  const nD = dr.allDay ? Math.max(1, dr.days || 1) : Math.floor((dr.s + dr.dur - 1) / 1440) + 1, endDay = addD(day, nD - 1), endT = dr.s + dr.dur - (nD - 1) * 1440;
+  const dlab = x => `${GG[(x.getDay() + 6) % 7].toLowerCase()} ${x.getDate()} ${MESI[x.getMonth()].slice(0, 3)}`;
+  const REPL = [["no","Non si ripete"],["g","Ogni giorno"],["f","Nei giorni feriali"],["s",`Ogni settimana di ${gw.toLowerCase()}`],["m",`Ogni mese il ${nth}`],["a",`Ogni anno il ${nth} ${MESI[day.getMonth()]}`]];
+  const VISL = [["predefinita","Visibilità predefinita"],["pubblica","Pubblico"],["privata","Privato"]];
+  const xi = (k, v, l, on) => `<span role="menuitem" tabindex="0" data-xv="${k}:${v}" class="${on ? "on" : ""}">${l}</span>`;
+  const xm = (k, cls, label, items, up) => `<div class="xm ${state.exMenu === k ? "open" : ""} ${up ? "up" : ""}"><button class="xb ${cls}" data-xm="${k}">${label}</button><div class="xl" role="menu">${items}</div></div>`;
   const html = `<div class="evx" id="evx" data-fam="${fam}" style="--c:${calCol(dr.cal)}">
     <div class="exh"><button class="emof ${dr.emoji ? "fix" : "auto"} ${state.emoFor === "draft" ? "open" : ""}" data-x="emoji" title="Emoji dell'evento">${shown || `<span class="ph">+</span>`}</button>
       <input class="ext" id="ext" value="${esc(dr.t)}" placeholder="${dr.ref == null ? "Nuovo evento" : "Titolo"}" spellcheck="false"><button class="ibtn" data-x="close" title="Chiudi">${I.x}</button></div>
     <div class="exb">
       <div class="er"><span class="ei">${ICO("clock")}</span><div class="ec">
-        <div class="etime"><b>${gw} ${nth} ${MESI[day.getMonth()].toLowerCase()}</b>${dr.allDay ? "" : `<input type="time" step="900" id="exs" value="${hhmm(dr.s)}"><span>→</span><input type="time" step="900" id="exe" value="${hhmm(dr.s + dr.dur)}"><em>${dur(dr.dur)}</em>`}</div>
-        <label class="etog"><input type="checkbox" id="exad" ${dr.allDay ? "checked" : ""}> Tutto il giorno</label><span class="etz">Ora dell'Europa centrale</span>
-        ${dr.rep === "serie" ? `<select class="esel" id="exrep" disabled><option>Si ripete · le modifiche valgono solo per questo</option></select>`
-          : `<select class="esel" id="exrep">${[["no","Non si ripete"],["g","Ogni giorno"],["f","Nei giorni feriali (lun–ven)"],["s",`Ogni settimana di ${gw.toLowerCase()}`],["m",`Ogni mese il ${nth}`],["a",`Ogni anno il ${nth} ${MESI[day.getMonth()].toLowerCase()}`]].map(([v,l]) => `<option value="${v}" ${dr.rep===v?"selected":""}>${l}</option>`).join("")}</select>`}</div></div>
+        <div class="xline">${dr.allDay ? `<button class="xb dim" data-x="timed">Aggiungi l'orario</button>`
+          : `<input type="time" step="900" id="exs" value="${hhmm(dr.s)}"><span class="arr">→</span><input type="time" step="900" id="exe" value="${hhmm(endT)}">${nD === 1 ? `<em>${dur(dr.dur)}</em>` : ""}`}</div>
+        <div class="xline"><label class="xd"><span>${dlab(day)}</span><input type="date" id="exds" value="${iso(day)}" min="${iso(WEEK0)}" max="${iso(addD(WEEK0, 6))}"></label><span class="arr ${nD > 1 ? "" : "dim"}">→</span><label class="xd ${nD > 1 ? "" : "dim"}" title="Fino a che giorno"><span>${dlab(endDay)}</span><input type="date" id="exde" value="${iso(endDay)}" min="${iso(day)}"></label></div>
+        <div class="xline xopts"><button class="xt ${dr.allDay ? "on" : ""}" data-x="allday"><i class="ck">${dr.allDay ? sv('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 11) : ""}</i>Tutto il giorno</button>${dr.rep === "serie"
+          ? `<span class="xb" title="Le modifiche valgono solo per questo">${ICO("rep", 14, 1.8)}Si ripete</span>`
+          : xm("rep", REPL.some(r => r[0] === dr.rep && r[0] !== "no") ? "" : "dim", `${ICO("rep", 14, 1.8)}${(REPL.find(r => r[0] === dr.rep) || REPL[0])[1]}`, REPL.map(([v, l]) => xi("rep", v, l, (dr.rep || "no") === v)).join(""))}</div>
+      </div></div>
       <div class="er"><span class="ei"><i class="cdot" style="background:${calCol(dr.cal)};box-shadow:-3px 0 0 var(${fam === "L" ? "--lav" : "--pers"})"></i></span><div class="ec">
-        <select class="esel" id="excal">${[["L","Lavoro"],["P","Personale"]].map(([f, l]) => `<optgroup label="${l}">${GCALS.filter(c => c.fam === f).map(c => `<option value="${esc(c.id)}" ${dr.cal === c.id ? "selected" : ""}>${esc(calName(c.id))}</option>`).join("")}</optgroup>`).join("")}</select>
-        <select class="esel sm" id="exlink"><option value="">Non collegato a Kairos</option><optgroup label="Obiettivi">${goalsOpt.map(([v,l]) => `<option value="${v}" ${dr.link===v?"selected":""}>${esc(l)}</option>`).join("")}</optgroup><optgroup label="Progetti">${projOpt.map(([v,l]) => `<option value="${v}" ${dr.link===v?"selected":""}>${esc(l)}</option>`).join("")}</optgroup></select></div></div>
+        <div class="xline">${xm("cal", "", esc(calName(dr.cal)), [["L","Lavoro"],["P","Personale"]].map(([f, l]) => `<b class="xh">${l}</b>` + GCALS.map((c, k) => [c, k]).filter(([c]) => c.fam === f).map(([c, k]) => xi("cal", k, `<i class="cdot" style="background:${calCol(c.id)}"></i>${esc(calName(c.id))}`, dr.cal === c.id)).join("")).join(""))}</div>
+        <div class="xline">${xm("link", dr.link ? "" : "dim", dr.link ? esc((goalsOpt.concat(projOpt).find(o => o[0] === dr.link) || [, "Collegato a Kairos"])[1]) : "Collega a Kairos",
+          xi("link", "", "Non collegato", !dr.link) + (goalsOpt.length ? `<b class="xh">Obiettivi</b>` + goalsOpt.map(([v, l]) => xi("link", v, esc(l), dr.link === v)).join("") : "") + (projOpt.length ? `<b class="xh">Progetti</b>` + projOpt.map(([v, l]) => xi("link", v, esc(l), dr.link === v)).join("") : ""))}</div>
+      </div></div>
       <div class="er"><span class="ei">${ICO("ppl")}</span><div class="ec">
-        <div class="eppl">${dr.guests.length ? `<span class="pp me"><i>FG</i>Tu · organizzi</span>` : ""}${dr.guests.map((g, i) => `<span class="pp"><i>${ini(g[0])}</i>${esc(g[0])}<button data-x="ug:${i}" title="Togli">×</button></span>`).join("")}</div>
-        <div class="egw"><input class="ein" id="exg" placeholder="Aggiungi persone: nome o email" autocomplete="off" spellcheck="false"><div class="esug" id="exsug"></div></div>
+        ${dr.guests.length ? `<div class="eppl"><span class="pp me"><i>FG</i>Tu · organizzi</span>${dr.guests.map((g, i) => `<span class="pp"><i>${ini(g[0])}</i>${esc(g[0])}<button data-x="ug:${i}" title="Togli">×</button></span>`).join("")}</div>` : ""}
+        <div class="egw"><input class="ein" id="exg" placeholder="Aggiungi persone" autocomplete="off" spellcheck="false"><div class="esug" id="exsug"></div></div>
         ${dr.guests.length ? `<div class="eperm"><label><input type="checkbox" data-perm="mod" ${dr.perm.mod?"checked":""}> Possono modificare l'evento</label><label><input type="checkbox" data-perm="inv" ${dr.perm.inv?"checked":""}> Possono invitare altre persone</label><label><input type="checkbox" data-perm="see" ${dr.perm.see?"checked":""}> Vedono chi partecipa</label></div>` : ""}</div></div>
-      <div class="er"><span class="ei">${ICO("vid")}</span><div class="ec">${dr.meet
-        ? `<div class="emeet"><span class="gm">Google Meet</span>${meetUrl(dr.meet) ? `<a href="${esc(meetUrl(dr.meet))}" target="_blank" rel="noopener">${esc(meetUrl(dr.meet).replace(/^https?:\/\//, ""))}</a><button class="btn" data-x="copy">Copia</button>`
-            : `<a class="pend">${RRULE(dr.rep, day) ? "Il link lo crea Google al salvataggio, uguale per tutta la serie" : "Il link lo crea Google al salvataggio"}</a>`}<button class="ibtn" data-x="nomeet" title="Togli">${I.x}</button></div>`
-        : `<button class="btn eadd" data-x="meet">Aggiungi Google Meet</button>`}</div></div>
+      <div class="er"><span class="ei">${ICO("vid")}</span><div class="ec"><div class="emeet ${dr.meet ? "on" : ""}"><span class="gm">Google Meet</span>${!dr.meet ? `<span class="sp"></span><button class="btn xadd" data-x="meet">Aggiungi</button>`
+        : meetUrl(dr.meet) ? `<a href="${esc(meetUrl(dr.meet))}" target="_blank" rel="noopener">${esc(meetUrl(dr.meet).replace(/^https?:\/\//, ""))}</a><button class="btn xadd" data-x="copy">Copia</button><button class="ibtn" data-x="nomeet" title="Togli">${I.x}</button>`
+        : `<a class="pend">${RRULE(dr.rep, day) ? "Il link arriva al salvataggio, uguale per tutta la serie" : "Il link arriva al salvataggio"}</a><button class="ibtn" data-x="nomeet" title="Togli">${I.x}</button>`}</div></div></div>
       <div class="er"><span class="ei">${ICO("pin")}</span><div class="ec"><input class="ein" id="exloc" value="${esc(dr.loc)}" placeholder="Luogo" spellcheck="false"></div></div>
-      <div class="er"><span class="ei">${ICO("note")}</span><div class="ec"><textarea class="ein eta" id="exdesc" rows="2" placeholder="Descrizione, note, link">${esc(dr.desc)}</textarea></div></div>
-      <div class="er"><span class="ei">${ICO("bell")}</span><div class="ec"><div class="enot">${dr.notif.map((n, i) => `<span class="pp">${(NOTIF.find(x => x[0] === n) || [, n + " minuti prima"])[1]}<button data-x="un:${i}" title="Togli">×</button></span>`).join("")}<button class="btn ghost" data-x="addn">+ Notifica</button></div></div></div>
-      <div class="er"><span class="ei">${ICO("eye")}</span><div class="ec erow2">${seg("busy", [["occupato","Occupato"],["libero","Libero"]])}${seg("vis", [["predefinita","Visibilità predefinita"],["pubblica","Pubblico"],["privata","Privato"]])}</div></div>
+      <div class="er"><span class="ei">${ICO("note")}</span><div class="ec"><textarea class="ein eta" id="exdesc" rows="2" placeholder="Descrizione">${esc(dr.desc)}</textarea></div></div>
+      <div class="er"><span class="ei">${ICO("bell")}</span><div class="ec"><div class="xline">${dr.notif.map((n, i) => `<span class="pp">${(NOTIF.find(x => x[0] === n) || [, n + " minuti prima"])[1]}<button data-x="un:${i}" title="Togli">×</button></span>`).join("")}<button class="xb ${dr.notif.length ? "" : "dim"}" data-x="addn">${dr.notif.length ? "+" : "Aggiungi una notifica"}</button></div></div></div>
+      <div class="er"><span class="ei">${ICO("eye")}</span><div class="ec"><div class="xline">${xm("busy", dr.busy === "occupato" ? "" : "dim", dr.busy === "libero" ? "Libero" : "Occupato", xi("busy", "occupato", "Occupato", dr.busy === "occupato") + xi("busy", "libero", "Libero", dr.busy === "libero"), "up")}<span class="dotsep">·</span>${xm("vis", dr.vis === "pubblica" || dr.vis === "privata" ? "" : "dim", VISL.find(v => v[0] === dr.vis)?.[1] || "Visibilità predefinita", VISL.map(([v, l]) => xi("vis", v, l, dr.vis === v)).join(""), "up")}</div></div></div>
     </div>
     <div class="exf">${dr.delAsk ? `<span class="exq">Elimina</span><button class="btn ghost danger" data-x="del">Solo questo</button><button class="btn ghost danger" data-x="delser">Tutta la serie</button><span class="sp"></span><button class="btn ghost" data-x="noask">Annulla</button>`
       : `${dr.ref == null ? "" : dr.rep === "serie" && dr.series ? `<button class="btn ghost danger" data-x="ask">Elimina…</button>`
@@ -4740,27 +4789,34 @@ function renderEvEditor(){
       {ms: 220, delay: ms * .42 + off[Math.min(i, off.length - 1)] * 16.7, ease:"m3.emphasizedDecelerate", tieni:false}));
   }
   state.evAnim = false;   // l'apertura si anima una volta sola, non a ogni modifica
-  box.onpointerdown = e => e.stopPropagation(); box.onclick = e => e.stopPropagation();
+  box.onpointerdown = e => e.stopPropagation(); box.onclick = e => { e.stopPropagation(); if (state.exMenu) { state.exMenu = null; render(); } };
   const t = $("#ext"), ef = box.querySelector(".emof");
   if (state.evFocus) { requestAnimationFrame(() => t.focus()); state.evFocus = false; }
   const ghostN = () => { const n = $(".capp .ev.nev .n"); if (n) n.innerHTML = `${emo(dr)}${esc(dr.t || "Nuovo evento")}`; };
   t.oninput = () => { dr.t = t.value; if (!dr.emoji) ef.innerHTML = autoEmo(dr.t) || `<span class="ph">+</span>`; ghostN(); };
   const save = () => {
-    const x = {acc: calFam(dr.cal), t: dr.t.trim() || "Senza titolo", d: dr.d, s: dr.s, dur: dr.dur, cal: dr.cal, emoji: dr.emoji, allDay: dr.allDay, rep: dr.rep, link: dr.link,
+    const x = {acc: calFam(dr.cal), t: dr.t.trim() || "Senza titolo", d: dr.d, s: dr.s, dur: dr.dur, cal: dr.cal, emoji: dr.emoji, allDay: dr.allDay, days: nD, rep: dr.rep, link: dr.link,
       guests: dr.guests, perm: dr.perm, meet: dr.meet, loc: dr.loc, desc: dr.desc, notif: dr.notif, busy: dr.busy, vis: dr.vis};
     if (dr.ref != null) Object.assign(gevents[dr.ref], x); else gevents.push(x);
-    state.evDraft = null; state.emoFor = null;
+    state.evDraft = null; state.emoFor = null; state.exMenu = null;
     toast(dr.guests.length ? `Invito mandato a ${dr.guests.map(g => g[0].split(" ")[0]).join(", ")}` : dr.ref != null ? "Evento aggiornato" : `${x.t} · ${gw.toLowerCase()} ${dr.allDay ? "tutto il giorno" : "alle " + hhmm(dr.s)}`);
   };
   box.onkeydown = e => { if (e.key === "Escape") { e.stopPropagation(); state.evDraft = null; state.emoFor = null; render(); } if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) save(); };
   t.onkeydown = e => { if (e.key === "Enter" && !e.metaKey) { e.preventDefault(); save(); } };
-  const time = (id, end) => { const el = $(id); if (el) el.onchange = () => { const [h, m] = el.value.split(":").map(Number), v = h * 60 + m;
-    if (end) dr.dur = Math.max(15, v - dr.s); else { dr.s = Math.max(TL0*60, Math.min(v, TL1*60 - 15)); } render(); }; };
+  const time = (id, end) => { const el = $(id); if (el) el.onchange = () => { if (!el.value) return; const [h, m] = el.value.split(":").map(Number), v = h * 60 + m;
+    if (end) dr.dur = Math.max(15, (nD - 1) * 1440 + v - dr.s); else { dr.s = Math.max(0, Math.min(v, 1440 - 15)); } render(); }; };
   time("#exs"); time("#exe", true);
-  $("#exad").onchange = e => { dr.allDay = e.target.checked; render(); };
-  $("#exrep").onchange = e => { dr.rep = e.target.value; render(); };
-  $("#excal").onchange = e => { dr.cal = e.target.value; render(); };
-  $("#exlink").onchange = e => { dr.link = e.target.value; };
+  // i giorni: si clicca la data scritta e si apre il calendarietto del sistema
+  $$("#evx .xd").forEach(l => l.onclick = e => { e.preventDefault(); const inp = l.querySelector("input"); try { inp.showPicker(); } catch (er) { inp.focus(); } });
+  const dval = el => { const [y, mo, dd] = el.value.split("-").map(Number); return new Date(y, mo - 1, dd); };
+  $("#exds").onchange = e => { if (!e.target.value) return; dr.d = Math.max(0, Math.min(6, Math.round((dval(e.target) - WEEK0) / 864e5))); render(); };
+  $("#exde").onchange = e => { if (!e.target.value) return; const n = Math.max(1, Math.round((dval(e.target) - day) / 864e5) + 1);
+    if (dr.allDay) dr.days = n; else dr.dur = Math.max(15, (n - 1) * 1440 + endT - dr.s); render(); };
+  // i menu: valori scritti che si aprono al clic
+  $$("#evx [data-xm]").forEach(b => b.onclick = e => { e.stopPropagation(); state.exMenu = state.exMenu === b.dataset.xm ? null : b.dataset.xm; render(); });
+  $$("#evx [data-xv]").forEach(o => { o.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); o.click(); } };
+    o.onclick = e => { e.stopPropagation(); const [k, ...r] = o.dataset.xv.split(":"), v = r.join(":");
+      if (k === "cal") dr.cal = GCALS[+v].id; else dr[k] = v; state.exMenu = null; render(); }; });
   $("#exloc").oninput = e => { dr.loc = e.target.value; };
   $("#exdesc").oninput = e => { dr.desc = e.target.value; };
   $$("#evx [data-perm]").forEach(c => c.onchange = () => { dr.perm[c.dataset.perm] = c.checked; });
@@ -4780,6 +4836,8 @@ function renderEvEditor(){
     else if (k === "delser") { const x = gevents[dr.ref]; if (x && x.series) { GDEL.push([x.calId || calIdOf(x.cal), x.series]); gevents = gevents.filter(e => e.series !== x.series); } state.evDraft = null; toast("Serie eliminata"); }
     else if (k === "emoji") { state.emoFor = state.emoFor === "draft" ? null : "draft"; render(); }
     else if (k === "meet") { dr.meet = MEETNEW; render(); }
+    else if (k === "allday") { if (dr.allDay) { dr.allDay = false; dr.dur = Math.max(15, (nD - 1) * 1440 + Math.min(60, 1440 - dr.s)); } else { dr.days = nD; dr.allDay = true; } render(); }
+    else if (k === "timed") { dr.allDay = false; dr.dur = Math.max(15, (nD - 1) * 1440 + Math.min(60, 1440 - dr.s)); render(); }
     else if (k === "nomeet") { dr.meet = null; render(); }
     else if (k === "copy") { try { navigator.clipboard.writeText(meetUrl(dr.meet)); } catch (er) {} toast("Link copiato"); }
     else if (k === "addn") { const nx = NOTIF.find(n => !dr.notif.includes(n[0])); if (nx) dr.notif.push(nx[0]); render(); }
@@ -5784,7 +5842,7 @@ function renderSettings(){
 }
 /* Casa: tutte le voci del Mac, come una barra laterale */
 function renderHome(){
-  const rip = ripCount(), wk = actions.filter(a => OPEN.includes(a.stato) || a.stato === "pianificata").length, ev = gevents.filter(e => e.d === TODAY && !e.allDay).length + blocks.filter(b => b.d === TODAY).length;
+  const rip = ripCount(), wk = actions.filter(a => OPEN.includes(a.stato) || a.stato === "pianificata").length, ev = gevents.filter(e => e.d === TODAY && !longEv(e)).length + blocks.filter(b => b.d === TODAY).length;
   const row = (k, ic, l, meta, extra = "") => `<button class="hrow" ${k === "cal" ? "data-hcal" : `data-s="${k}"`} ${extra}><span class="hic">${ic}</span><span class="hl"><b>${l}</b><small>${meta}</small></span>${ICO("chev", 16, 2)}</button>`;
   $("#main").innerHTML = `<header class="top hmtop"><h1>${GIORNI[TODAY]} ${DAYS[TODAY][1]} ${MESI[TD.getMonth()]}</h1></header><div class="hm">
     <p class="hdate">${SEASON.nome} · settimana ${seasonWeek(TD)} di ${SN}</p>
@@ -6144,7 +6202,7 @@ function gTime(date, s, dur, allDay, days = 1){
 const blockSig = (b, date) => { const a = A(b.a); return JSON.stringify([iso(date), b.s, b.dur, a ? (a.emoji ? a.emoji + " " : "") + a.t : "", calOfAction(a || {}), !!b.avviso]); };
 /* il segno di Kairos sull'evento; kavviso = "1": il Worker avvisa all'inizio del blocco (4 dicembre 2026) */
 const blockProps = (a, b) => ({private: {kairos: a.id, kblock: b.id, kavviso: b.avviso ? "1" : ""}});
-const evSig = (e, date) => JSON.stringify([iso(date), e.s, e.dur, !!e.allDay, e.t, e.emoji || "", e.cal, e.loc || "", e.desc || "", (e.guests || []).map(g => g[1]), !!e.meet, e.busy, e.vis]);
+const evSig = (e, date) => JSON.stringify([iso(date), e.s, e.dur, !!e.allDay, e.days || 1, e.t, e.emoji || "", e.cal, e.loc || "", e.desc || "", (e.guests || []).map(g => g[1]), !!e.meet, e.busy, e.vis]);
 function collect(){
   [...blocks, ...FUT].forEach(b => { if (!b.id) { b.id = newId("b"); b.dev = DEV; } });
   return {...KD, stagione: KD.stagione || STG, obiettivi: goals, traguardi: milestones, journey: journeys, clienti: clients, azioni: actions,
@@ -6226,7 +6284,7 @@ function fromG(ev, cal){
   let t = ev.summary || "(senza titolo)", emoji = "";
   const m = t.match(/^(\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic})*)\s+/u); if (m) { emoji = m[1]; t = t.slice(m[0].length); }
   const self = (ev.attendees || []).find(a => a.self), me = !(GCALS.find(c => c.id === cal) || {}).shared || !!self || !!(ev.organizer && ev.organizer.self) || !!(ev.creator && ev.creator.self);
-  const x = {id: ev.id, calId: ev.organizer && ev.organizer.self ? undefined : undefined, cal, acc: fam, t, emoji, date: iso(day), s, dur: Math.min(dur, 1440 - s), allDay, days: allDay ? Math.max(1, Math.round((en - st) / 864e5)) : 1, me,
+  const x = {id: ev.id, calId: ev.organizer && ev.organizer.self ? undefined : undefined, cal, acc: fam, t, emoji, date: iso(day), s, dur, allDay, days: allDay ? Math.max(1, Math.round((en - st) / 864e5)) : Math.floor((s + dur - 1) / 1440) + 1, me,
     loc: ev.location || "", desc: ev.description || "", guests: (ev.attendees || []).filter(a => !a.self).map(a => [a.displayName || a.email, a.email]),
     meet: ev.hangoutLink || "", hangout: ev.hangoutLink || "", busy: ev.transparency === "transparent" ? "libero" : "occupato", vis: ev.visibility || "default",
     rep: ev.recurringEventId ? "serie" : "", series: ev.recurringEventId || ""};
