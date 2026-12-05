@@ -611,6 +611,7 @@ select.fi{appearance:none;background-image:linear-gradient(45deg,transparent 50%
 .mgrid.mwk .mc .dn{display:grid;place-items:center;width:24px;height:24px;margin:0 0 3px -2px;border-radius:50%;font-size:12.5px;padding:0;font-variant-numeric:tabular-nums;flex:none}   /* flex:none: nei giorni pieni la casella lo schiacciava in un ovale */
 .mgrid.mwk .mc.today .dn{align-self:flex-start;background:var(--acc);color:#17171B;border-radius:50%;padding:0}
 .mad{flex:none;height:18px;line-height:18px;font-size:11.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:5px;padding:0 7px;background:color-mix(in srgb,var(--c) 30%,transparent);color:var(--ink)}
+.mgrid.mwk .mad.msp.cl{margin-left:-7px;border-top-left-radius:0;border-bottom-left-radius:0} .mgrid.mwk .mad.msp.cr{margin-right:-7px;border-top-right-radius:0;border-bottom-right-radius:0}   /* un evento di più giorni attraversa le caselle */
 .mln{flex:none;display:flex;align-items:center;gap:6px;height:18px;line-height:18px;font-size:11.5px;white-space:nowrap;min-width:0;padding:0 2px;border-radius:5px}
 .mln i{flex:none;width:7px;height:7px;border-radius:50%;background:var(--c)}
 .mln.k i,.mln.f i{background:none;box-shadow:inset 0 0 0 1.6px var(--c)}
@@ -1317,6 +1318,11 @@ body[data-sfo=centro] .csb .crow .ci{opacity:.8} body[data-sfo=centro] .csb .cro
 .adev:hover{background:color-mix(in srgb,var(--c) 40%,#1B1B21)}
 .dayv + .wkad,.capp .cmain #cbody > .wkad{margin:0}
 .pday .wkad{border:0;padding:4px 12px}
+/* 5 dicembre 2026 · eventi di più giorni: una barra sola sopra i giorni che copre; "2 di 4" dove si vede un giorno alla volta */
+.wkad.sp{row-gap:3px}
+.adev.cl{border-top-left-radius:2px;border-bottom-left-radius:2px} .adev.cr{border-top-right-radius:2px;border-bottom-right-radius:2px}
+.adn{flex:none;margin-left:auto;padding-left:8px;font-style:normal;font-weight:500;font-size:.88em;color:color-mix(in srgb,var(--ink) 62%,transparent);font-variant-numeric:tabular-nums}
+.sev b .adn{margin-left:7px;padding-left:0}
 /* Piano: la colonna su cui ti fermi accende il bordo; le righe si vedono al passaggio anche sul blu */
 .board.nocol .pc[data-ar]{transition:box-shadow 220ms cubic-bezier(.2,0,0,1)}
 /* l'illustrazione è velata: si intravede e prende il colore della colonna; al passaggio torna piena */
@@ -1666,6 +1672,12 @@ body[data-ptr=scuro] :is(.act[draggable="true"],.ev.k[draggable="true"],.rsi){cu
   .az .rw.nog > .en{grid-column:2;grid-row:2}
   .az .rw.nog > .du{grid-column:3;grid-row:2;align-self:center;margin-top:6px}
 }
+/* 5 dicembre 2026 · Programma: quando la lista scorre sotto la barra in alto (mese, Cerca, ingranaggio) gli eventi sfumano;
+   in cima alla lista lo sfumato non c'è, così non copre il primo evento */
+#cbody:has(.sch){position:relative}
+#cbody:has(.sch)::before{content:"";position:absolute;left:0;right:0;top:0;height:34px;z-index:6;pointer-events:none;opacity:0;transition:opacity .18s;
+  background:linear-gradient(to bottom,var(--bg) 0%,color-mix(in srgb,var(--bg) 72%,transparent) 45%,transparent 100%)}
+#cbody.scr:has(.sch)::before{opacity:1}
 /* 3 dicembre 2026 · Programma anche sul Mac: gli appuntamenti uno sotto l'altro, giorno per giorno */
 @media (min-width:721px){
   #cbody:has(.sch){min-height:0;flex:1;display:flex;flex-direction:column}
@@ -1696,6 +1708,8 @@ body[data-ptr=scuro] :is(.act[draggable="true"],.ev.k[draggable="true"],.rsi){cu
 .sch,.cspg,.ctab,.cvsheet,.csb2,.cavb{display:none}
 @media (max-width:720px){
   .capp .top .csb2{display:grid;place-items:center;width:38px;height:38px;color:var(--muted)}
+  /* 5 dicembre 2026: Cerca più grande, come peso visivo pari all'ingranaggio; anche l'area da toccare cresce */
+  .capp .top .csb2{width:42px;height:42px} .capp .top .csrch svg{stroke-width:1.9}
   .capp .top .cavb{display:grid;place-items:center;width:38px;height:38px;margin-right:-4px}
   .capp main::after{display:none}
   .todayic2{position:relative;display:grid;place-items:center} .todayic2 b{position:absolute;left:0;right:0;top:9px;font-size:9.5px;font-weight:700;color:var(--ink);text-align:center;line-height:1}
@@ -1740,9 +1754,10 @@ body[data-ptr=scuro] :is(.act[draggable="true"],.ev.k[draggable="true"],.rsi){cu
   .cfdial.mid button{flex-direction:row-reverse;justify-content:flex-end}   /* in row-reverse la fine è a sinistra: icone in colonna */
   .capp:has(.ctab) .wk.p3 .wkb,.capp:has(.ctab) .tlwrap{padding-bottom:100px}
   .capp:has(.ctab) .mgrid{padding-bottom:96px}
-  .capp:has(.ctab) > .cmain::after{content:"";position:absolute;left:0;right:0;bottom:0;height:170px;z-index:6;pointer-events:none;background:linear-gradient(to top,
-    color-mix(in srgb,var(--bg) 97%,transparent) 0%,color-mix(in srgb,var(--bg) 90%,transparent) 24%,
-    color-mix(in srgb,var(--bg) 62%,transparent) 48%,color-mix(in srgb,var(--bg) 26%,transparent) 72%,transparent 100%)}
+  /* 5 dicembre 2026: sfumato più presente sotto il menu (era 97/90/62/26) */
+  .capp:has(.ctab) > .cmain::after{content:"";position:absolute;left:0;right:0;bottom:0;height:185px;z-index:6;pointer-events:none;background:linear-gradient(to top,
+    var(--bg) 0%,color-mix(in srgb,var(--bg) 95%,transparent) 22%,color-mix(in srgb,var(--bg) 78%,transparent) 42%,
+    color-mix(in srgb,var(--bg) 46%,transparent) 64%,color-mix(in srgb,var(--bg) 16%,transparent) 84%,transparent 100%)}
   /* scelta della vista: un foglio sopra la barra, con le cinque icone */
   .cvsheet{display:block;position:fixed;left:14px;right:14px;bottom:96px;z-index:69;padding:12px 10px 10px;border-radius:22px;background:#26262C;
     box-shadow:inset 0 0 0 1px rgba(255,255,255,.07),0 18px 40px rgba(8,8,12,.55)}
@@ -3532,12 +3547,21 @@ CALICP["Celebrations & People · L"] = CALICP["Celebrations & People"];
 const CALIC = (id, px = 15) => `<svg width="${px}" height="${px}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${CALICP[id] || CALICP["Griso's"]}</svg>`;
 const calHidden = id => CMODE.v !== "aree" && state.calHide && state.calHide[id];
 /* gli impegni di Google di un giorno fuori da questa settimana */
-function genEvents(d){ const k = iso(d); return GEV.filter(e => e.date === k); }
+/* 5 dicembre 2026 · gli eventi di più giorni (tutto il giorno, come Holiday Bridge) stanno su ogni giorno che coprono:
+   days = quanti giorni dura, dayOf = che giorno è di quelli (1 = il primo) */
+const evStart = e => e.d != null ? addD(WEEK0, e.d) : fromIso(e.date);
+const spanN = e => e.allDay && e.days > 1 ? e.days : 1;
+const dayOf = (e, d) => Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - evStart(e)) / 864e5) + 1;
+const covers = (e, d) => { const n = dayOf(e, d); return n >= 1 && n <= spanN(e); };
+const partLab = (e, d) => spanN(e) > 1 && d ? `<em class="adn">${dayOf(e, d)} di ${spanN(e)}</em>` : "";
+const bySpan = (x, y) => spanN(y) - spanN(x) || evStart(x) - evStart(y);   // nello stesso giorno, prima quelli di più giorni
+function genEvents(d){ const k = iso(d); return GEV.filter(e => e.date === k || (spanN(e) > 1 && covers(e, d))); }
 function itemsOn(d){
   const i = baseIdx(d);
-  if (i < 0) return [...genEvents(d).filter(e => okArea(e.acc) && !calHidden(calOfEvent(e)) && (e.me !== false || state.board === "tutto")).map(e => ({...e, g:true, c:calCol(calOfEvent(e)), ad:!!e.allDay})),
+  if (i < 0) return [...genEvents(d).filter(e => okArea(e.acc) && !calHidden(calOfEvent(e)) && (e.me !== false || state.board === "tutto")).map(e => ({...e, g:true, c:calCol(calOfEvent(e)), ad:!!e.allDay, ev:e, n:dayOf(e, d), of:spanN(e)})),
     ...FUT.filter(f => f.date === key(d) && A(f.a) && okArea(areaOf(A(f.a)))).map(f => ({s:f.s, dur:f.dur, t:A(f.a).t, g:false, area:areaOf(A(f.a)), stato:A(f.a).stato, c:calCol(calOfAction(A(f.a)))}))].sort((x, y) => x.s - y.s);
-  return [...gevents.filter(e => e.d === i && okArea(e.acc)).map(e => ({s:e.s, dur:e.dur, t:e.t, g:true, acc:e.acc, c:calCol(calOfEvent(e)), ad:!!e.allDay})),
+  return [...gevents.filter(e => e.d === i && !e.allDay && okArea(e.acc)).map(e => ({s:e.s, dur:e.dur, t:e.t, g:true, acc:e.acc, c:calCol(calOfEvent(e)), ad:false})),
+    ...adFor(d).map(e => ({s:0, dur:0, t:e.t, g:true, acc:e.acc, c:calCol(calOfEvent(e)), ad:true, ev:e, n:dayOf(e, d), of:spanN(e)})),
     ...blocks.filter(b => b.d === i && A(b.a) && okArea(areaOf(A(b.a)))).map(b => ({s:b.s, dur:b.dur, t:A(b.a).t, g:false, area:areaOf(A(b.a)), stato:A(b.a).stato, c:calCol(calOfAction(A(b.a)))}))].sort((x, y) => x.s - y.s);
 }
 const syncDay = () => { const i = baseIdx(state.anchor); if (i >= 0) state.day = i; };
@@ -4119,15 +4143,16 @@ const TODAYIC = () => `<span class="todayic2"><svg width="22" height="22" viewBo
 /* Programma: gli appuntamenti uno sotto l'altro, giorno per giorno, come lo "Schedule" di Google */
 function schedOn(d){
   const i = baseIdx(d);
-  const ad = i >= 0 ? adFor(d).map(e => ({ad:true, t:e.t, e, gi:gevents.indexOf(e), c:calOfEvent(e)})) : [];
+  // 5 dicembre 2026: anche fuori da questa settimana gli eventi di tutto il giorno stanno in cima (prima finivano fra gli altri, senza ora giusta)
+  const ad = adFor(d).map(e => ({ad:true, t:e.t, e, gi:gevents.indexOf(e), c:calOfEvent(e), part:partLab(e, d)}));
   const ev = i >= 0
     ? gevents.filter(e => e.d === i && !e.allDay && okArea(e.acc) && !calHidden(calOfEvent(e)) && (e.me !== false || state.board === "tutto")).map(e => ({s:e.s, dur:e.dur, t:e.t, e, gi:gevents.indexOf(e), c:calOfEvent(e), ghost:e.me === false}))
-    : genEvents(d).filter(e => okArea(e.acc) && !calHidden(calOfEvent(e))).map(e => ({s:e.s, dur:e.dur, t:e.t, e, c:calOfEvent(e)}));
+    : genEvents(d).filter(e => !e.allDay && okArea(e.acc) && !calHidden(calOfEvent(e))).map(e => ({s:e.s, dur:e.dur, t:e.t, e, c:calOfEvent(e)}));
   const kb = i >= 0 ? blocks.filter(b => b.d === i && okArea(areaOf(A(b.a))) && !calHidden(calOfAction(A(b.a)))).map(b => ({s:b.s, dur:b.dur, t:A(b.a).t, e:A(b.a), c:calOfAction(A(b.a)), k:true})) : [];
   const fut = FUT.filter(f => f.date === key(d)).map(f => ({s:f.s, dur:f.dur, t:A(f.a).t, e:A(f.a), c:calOfAction(A(f.a)), k:true}));
   return {ad, list:[...ev, ...kb, ...fut].sort((x, y) => x.s - y.s)};
 }
-const schCard = x => `<div class="sev ${x.ad ? "ad" : ""} ${x.k ? "kb" : ""} ${x.ghost ? "ghost" : ""}" ${x.gi != null && x.gi >= 0 ? `data-gi="${x.gi}"` : ""} data-fam="${calFam(x.c)}" style="--c:${calCol(x.c)}"><b>${emo(x.e)}${esc(x.t)}</b>${x.ad ? "" : `<small>${hhmm(x.s)}–${hhmm(x.s + x.dur)}</small>`}</div>`;
+const schCard = x => `<div class="sev ${x.ad ? "ad" : ""} ${x.k ? "kb" : ""} ${x.ghost ? "ghost" : ""}" ${x.gi != null && x.gi >= 0 ? `data-gi="${x.gi}"` : ""} data-fam="${calFam(x.c)}" style="--c:${calCol(x.c)}"><b>${emo(x.e)}${esc(x.t)}${x.part || ""}</b>${x.ad ? "" : `<small>${hhmm(x.s)}–${hhmm(x.s + x.dur)}</small>`}</div>`;
 const capM = (d, yr) => `${MESI[d.getMonth()][0].toUpperCase()}${MESI[d.getMonth()].slice(1)}${yr && d.getFullYear() !== TD.getFullYear() ? " " + d.getFullYear() : ""}`;
 function calSchedule(){
   const start = addD(monday(state.anchor), -7); let h = "", lastM = -1;
@@ -4173,16 +4198,29 @@ function calMove(n){
 function timelineFor(d, H, opts={}){
   const i = baseIdx(d); if (i >= 0) return timeline(i, H, opts);
   const START = TL0, END = TL1;
-  const ev = genEvents(d).filter(e => okArea(e.acc) && !calHidden(calOfEvent(e))).map(e => `<div data-fam="${calFam(calOfEvent(e))}" class="ev g ${CMODE.v === "cal" ? "cc" : CMODE.v === "bordo" ? "cb" : ""}" style="top:${(e.s-START*60)/60*H}px;height:${e.dur/60*H-2}px;--c:${calCol(calOfEvent(e))}"><div class="n">${emo(e)}${esc(e.t)}</div>${Math.max(EVMIN, e.dur/60*H-2) >= EVMIN?`<div class="tm">${hhmm(e.s)}</div>`:""}</div>`).join("");
+  const ev = genEvents(d).filter(e => !e.allDay && okArea(e.acc) && !calHidden(calOfEvent(e))).map(e => `<div data-fam="${calFam(calOfEvent(e))}" class="ev g ${CMODE.v === "cal" ? "cc" : CMODE.v === "bordo" ? "cb" : ""}" style="top:${(e.s-START*60)/60*H}px;height:${e.dur/60*H-2}px;--c:${calCol(calOfEvent(e))}"><div class="n">${emo(e)}${esc(e.t)}</div>${Math.max(EVMIN, e.dur/60*H-2) >= EVMIN?`<div class="tm">${hhmm(e.s)}</div>`:""}</div>`).join("");
   const hrs = opts.labels ? Array.from({length:END-START},(_,k) => `<div class="hr" style="top:${k*H}px"><span>${hhmm((START+k)*60)}</span></div>`).join("") : "";
   const fut = FUT.filter(f => f.date === key(d)).map(f => { const a = A(f.a), c = calOfAction(a);
     return `<div class="ev k cc pianificata" data-fam="${calFam(c)}" style="top:${(f.s-START*60)/60*H + 1}px;height:${Math.max(EVMIN, f.dur/60*H-4)}px;--c:${calCol(c)}"><div class="n">${emo(a)}${esc(a.t)}</div><div class="tm">${hhmm(f.s)}–${hhmm(f.s+f.dur)}</div></div>`; }).join("");
   return `<div class="tl ro ${opts.cls||""}" style="height:${(END-START)*H}px">${bandsFor((d.getDay()+6)%7, H)}${hrs}${ev}${fut}</div>`;
 }
 /* la riga "tutto il giorno": compleanni e scadenze, sopra le ore (2 dicembre 2026) */
-const adFor = d => { const i = baseIdx(d); return (i < 0 ? genEvents(d) : gevents.filter(e => e.d === i)).filter(e => e.allDay && okArea(e.acc) && !calHidden(calOfEvent(e)) && (e.me !== false || state.board === "tutto")); };
-const adChip = e => `<button class="adev" data-gi="${gevents.indexOf(e)}" data-fam="${calFam(calOfEvent(e))}" style="--c:${calCol(calOfEvent(e))}" title="${esc(calOfEvent(e))}">${emo(e)}<span>${esc(e.t)}</span></button>`;
-const adRow = (days, cols, lab = true) => days.some(d => adFor(d).length) ? `<div class="wkad" style="grid-template-columns:${cols}">${lab ? `<div></div>` : ""}${days.map(d => `<div class="adc">${adFor(d).map(adChip).join("")}</div>`).join("")}</div>` : "";
+const adFor = d => { const i = baseIdx(d);
+  // questa settimana: i suoi eventi, più quelli di più giorni cominciati prima e che arrivano fin qui
+  const src = i < 0 ? genEvents(d) : [...gevents.filter(e => e.d === i || (spanN(e) > 1 && covers(e, d))), ...GEV.filter(e => spanN(e) > 1 && baseIdx(fromIso(e.date)) < 0 && covers(e, d))];
+  return src.filter(e => e.allDay && okArea(e.acc) && !calHidden(calOfEvent(e)) && (e.me !== false || state.board === "tutto")).sort(bySpan); };
+const giAttr = e => { const gi = gevents.indexOf(e); return gi >= 0 ? `data-gi="${gi}"` : ""; };
+const adChip = (e, d, cut = {}) => `<button class="adev ${cut.l ? "cl" : ""} ${cut.r ? "cr" : ""}" ${giAttr(e)} data-fam="${calFam(calOfEvent(e))}" style="--c:${calCol(calOfEvent(e))}" title="${esc(calOfEvent(e))}">${emo(e)}<span>${esc(e.t)}</span>${partLab(e, d)}</button>`;
+/* più giorni insieme (settimana, 3 giorni): un evento di più giorni è una barra sola sopra i giorni che copre; gli altri sotto, giorno per giorno */
+const adRow = (days, cols, lab = true) => {
+  const per = days.map(d => adFor(d)); if (!per.some(l => l.length)) return "";
+  if (days.length < 2) return `<div class="wkad" style="grid-template-columns:${cols}">${lab ? `<div></div>` : ""}<div class="adc">${per[0].map(e => adChip(e, days[0])).join("")}</div></div>`;
+  const seen = new Set(), bars = [], lanes = [], o = lab ? 2 : 1;   // lo stesso evento può arrivare da gevents e da GEV: si riconosce dall'id
+  per.forEach((l, k) => l.forEach(e => { const id = e.id || e; if (spanN(e) > 1 && !seen.has(id)) { seen.add(id);
+    const n = dayOf(e, days[k]), b = Math.min(days.length - 1, k + spanN(e) - n); bars.push({e, a: k, b, l: n > 1, r: k + spanN(e) - n > b}); } }));
+  bars.forEach(x => { let L = lanes.findIndex(end => end < x.a); if (L < 0) { L = lanes.length; lanes.push(-1); } lanes[L] = x.b; x.L = L; });
+  const R = lanes.length;
+  return `<div class="wkad sp" style="grid-template-columns:${cols}">${lab ? `<div style="grid-row:1/${R + 2}"></div>` : ""}${bars.map(x => `<div class="adc" style="grid-row:${x.L + 1};grid-column:${x.a + o}/${x.b + o + 1}">${adChip(x.e, null, x)}</div>`).join("")}${per.map((l, k) => `<div class="adc" style="grid-row:${R + 1};grid-column:${k + o}">${l.filter(e => spanN(e) < 2).map(e => adChip(e)).join("")}</div>`).join("")}</div>`; };
 function calWeekBody(){
   const m = monday(state.anchor), days = Array.from({length:7}, (_,i) => addD(m, i)), H = Math.max(52, Math.floor((innerHeight - 186 - (days => days.some(d => adFor(d).length) ? 34 : 0)(Array.from({length:7}, (_,i) => addD(monday(state.anchor), i)))) / 15)), cols = `52px repeat(7,1fr)`;
   return `<div class="wk" style="--H:${H}px">
@@ -4211,14 +4249,18 @@ const hhs = m => m % 60 ? hhmm(m).replace(/^0/, "") : String(Math.floor(m / 60))
 function calMonth(){
   const a = state.anchor, y = a.getFullYear(), mo = a.getMonth();
   const start = monday(new Date(y, mo, 1)), lastMon = monday(new Date(y, mo+1, 0));
-  const byDay = d => itemsOn(d).sort((p, q) => (q.ad ? 1 : 0) - (p.ad ? 1 : 0) || p.s - q.s);
+  const byDay = d => itemsOn(d).sort((p, q) => (q.ad ? 1 : 0) - (p.ad ? 1 : 0) || (p.ad && q.ad ? bySpan(p.ev, q.ev) : 0) || p.s - q.s);
+  /* 5 dicembre 2026: un evento di più giorni continua da una casella all'altra; il titolo al primo giorno e a ogni lunedì */
+  const madOf = (x, i) => { if (!(x.of > 1)) return `<span class="mad" style="--c:${x.c || areaColor(x.acc)}">${esc(x.t)}</span>`;
+    const l = x.n > 1 && i > 0, r = x.n < x.of && i < 6;
+    return `<span class="mad msp ${l ? "cl" : ""} ${r ? "cr" : ""}" style="--c:${x.c || areaColor(x.acc)}" title="${esc(x.t)} · ${x.n} di ${x.of}">${l ? "&nbsp;" : esc(x.t)}</span>`; };
   let rows = ""; const wkn = !phoneMQ.matches;   /* 3 dicembre 2026: sul Mac il numero della settimana dell'anno a sinistra */
   for (let w = start; w <= lastMon; w = addD(w, 7)) {
     rows += `<div class="mrow">${wkn ? `<button class="mwn ${sameD(monday(TD), w) ? "cur" : ""}" data-wk="${key(w)}" title="Apri la settimana ${isoWeek(w)}">${isoWeek(w)}</button>` : ""}${Array.from({length:7}, (_,i) => {
       const d = addD(w, i), it = byDay(d), out = d.getMonth() !== mo;
       if (wkn) {   // Mac: tutto il giorno in un rettangolo pieno, il resto una riga con pallino (vuoto per i blocchi di Kairos), ora breve e titolo
         const ad = it.filter(x => x.ad), tm = it.filter(x => !x.ad), shown = tm.slice(0, Math.max(0, 4 - ad.length)), past = d < TD && !sameD(d, TD);
-        return `<button class="mc ${out?"out":""} ${sameD(d,TD)?"today":""} ${isWE(d)?"we":""} ${past?"past":""}" data-cd="${key(d)}"><span class="dn">${d.getDate()}</span>${ad.map(x => `<span class="mad" style="--c:${x.c || areaColor(x.acc)}">${esc(x.t)}</span>`).join("")}${shown.map(x => { const kd = x.g ? "" : x.stato === "fatta" ? "f" : x.stato === "da_ripianificare" ? "r" : "k";
+        return `<button class="mc ${out?"out":""} ${sameD(d,TD)?"today":""} ${isWE(d)?"we":""} ${past?"past":""}" data-cd="${key(d)}"><span class="dn">${d.getDate()}</span>${ad.map(x => madOf(x, i)).join("")}${shown.map(x => { const kd = x.g ? "" : x.stato === "fatta" ? "f" : x.stato === "da_ripianificare" ? "r" : "k";
           return `<span class="mln ${kd}" style="--c:${x.c || areaColor(x.g?x.acc:x.area)}"><i></i><em>${hhs(x.s)}</em><span>${esc(x.t)}</span></span>`; }).join("")}${tm.length > shown.length ? `<span class="mmo">altri ${tm.length - shown.length}</span>` : ""}</button>`; }
       return `<button class="mc ${out?"out":""} ${sameD(d,TD)?"today":""} ${isWE(d)?"we":""}" data-cd="${key(d)}"><span class="dn">${d.getDate()}</span>${it.slice(0,3).map(x => `<span class="mi ${x.g?"g":"k "+x.stato}" style="--c:${x.c || areaColor(x.g?x.acc:x.area)}">${x.ad ? "" : `<small>${hhmm(x.s)}</small>`}${esc(x.t)}</span>`).join("")}${it.length>3?`<span class="mi more">+${it.length-3}</span>`:""}</button>`; }).join("")}</div>`;
   }
@@ -4270,7 +4312,7 @@ function renderCalFace(){
     return `<button class="crow ${off ? "off" : ""}" data-calh="${esc(c.id)}" data-tip="${esc(calName(c.id))}${c.shared ? " · condiviso" : ""}${off ? " · nascosto" : ""}" style="--c:${calCol(c.id)}"><span class="ci">${CALIC(c.id, 18)}</span><span class="nm">${esc(calName(c.id))}</span>${c.shared ? `<span class="shr" title="Condiviso: è una bacheca">${PPL}</span>` : ""}<span class="eye" aria-label="${off ? "Nascosto" : "Visibile"}">${ICO(off ? "eyeoff" : "eye", 17, 1.7)}</span></button>`; }).join("")}</div>`).join("")}${csbMin ? "" : `<div class="cbrd"><h4>Calendari condivisi</h4><div class="pills"><button data-brd="miei" class="${state.board !== "tutto" ? "on" : ""}" title="Solo gli eventi dove ci sei tu">Solo i miei</button><button data-brd="tutto" class="${state.board === "tutto" ? "on" : ""}" title="Anche quelli senza di te, in trasparenza">Tutto</button></div></div>`}</div><div class="csbf"><button class="crow sf ${state.calScreen === "impostazioni" ? "on" : ""}" data-calset="impostazioni" data-tip="Impostazioni"><span class="ci">${ICO("gear", 18, 1.7)}</span><span class="nm">Impostazioni</span></button><button class="crow sf ${state.calScreen === "profilo" ? "on" : ""}" data-calset="profilo" data-tip="Profilo"><span class="ci">${AVATAR(28)}</span><span class="nm">${esc(ME.nome)}</span></button></div></aside>`;
   $("#face").innerHTML = `<div class="capp ${state.tint?"tinted":""} ${csbMin ? "min" : ""} ${rsbOpen ? "rs" : ""}">${side}<div class="cmain">
     <header class="top"><h1>${calTitle()}</h1>${chip}<span class="sp"></span>
-      ${ph ? `${state.cbar === "c" ? `<button class="ibtn todayic" data-nav="0" title="Oggi" aria-label="Torna a oggi">${TODAYIC()}</button>` : ""}<button class="ibtn csb2" data-csearch title="Cerca" aria-label="Cerca">${SRCH(20)}</button><button class="ibtn csb2" data-cset title="Impostazioni" aria-label="Impostazioni">${ICO("gear", 20, 1.7)}</button>`
+      ${ph ? `${state.cbar === "c" ? `<button class="ibtn todayic" data-nav="0" title="Oggi" aria-label="Torna a oggi">${TODAYIC()}</button>` : ""}<button class="ibtn csb2 csrch" data-csearch title="Cerca" aria-label="Cerca">${SRCH(25)}</button><button class="ibtn csb2" data-cset title="Impostazioni" aria-label="Impostazioni">${ICO("gear", 20, 1.7)}</button>`
       : CVSEL(v)}
       ${ph ? "" : `<span class="nav3 ${NAVST.v}"><button class="ibtn oggi" data-nav="0" title="Torna a oggi">Oggi</button></span>${"" /* 4 dicembre 2026: niente frecce accanto a Oggi; avanti e indietro si va col trackpad (due dita) */}`}
       ${!ph && !rsbOpen ? `<button class="ibtn rsbo" data-rsb title="Da ripianificare" aria-label="Da ripianificare${rip.length ? `: ${rip.length}` : ""}">${ICO("rep", 17, 1.9)}${rip.length ? `<em>${rip.length}</em>` : ""}</button>` : ""}</header>
@@ -4333,6 +4375,7 @@ function renderCalFace(){
     if (state.schFor !== ak) { const t = [...sc.querySelectorAll(".schd")].find(el => fromKey(el.dataset.k) >= new Date(state.anchor.getFullYear(), state.anchor.getMonth(), state.anchor.getDate()));
       sc.scrollTop = t ? t.offsetTop - 4 : 0; state.schFor = ak; }
     else sc.scrollTop = state.schY || 0;
+    { const cbx = $("#cbody"); if (cbx) cbx.classList.toggle("scr", sc.scrollTop > 2); }   // lo sfumato in alto subito, senza ricomparire a ogni ridisegno
     const h1 = $(".capp .top h1"), days = [...sc.querySelectorAll(".schd")];
     const head = () => { const top = days.find(el => el.offsetTop + el.offsetHeight > sc.scrollTop + 8); if (top && h1) h1.textContent = capM(fromKey(top.dataset.k), true); };
     head(); sc.onscroll = () => { state.schY = sc.scrollTop; head(); }; } }
@@ -5916,8 +5959,8 @@ const calIdOf = name => { const cs = KGC.cals || []; const c = cs.find(x => clea
 const toLocalISO = (d, min) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate(), Math.floor(min / 60), min % 60); const o = -x.getTimezoneOffset(), sg = o >= 0 ? "+" : "-", ao = Math.abs(o);
   return `${iso(x)}T${String(x.getHours()).padStart(2,"0")}:${String(x.getMinutes()).padStart(2,"0")}:00${sg}${String(Math.floor(ao/60)).padStart(2,"0")}:${String(ao%60).padStart(2,"0")}`; };
 const TZ = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Rome"; } catch (e) { return "Europe/Rome"; } })();
-function gTime(date, s, dur, allDay){
-  if (allDay) return {start: {date: iso(date)}, end: {date: iso(addD(date, 1))}};
+function gTime(date, s, dur, allDay, days = 1){
+  if (allDay) return {start: {date: iso(date)}, end: {date: iso(addD(date, Math.max(1, days || 1)))}};   // days: un evento di più giorni resta lungo com'è su Google
   return {start: {dateTime: toLocalISO(date, s), timeZone: TZ}, end: {dateTime: toLocalISO(addD(date, Math.floor((s + dur) / 1440)), (s + dur) % 1440), timeZone: TZ}};
 }
 const blockSig = (b, date) => { const a = A(b.a); return JSON.stringify([iso(date), b.s, b.dur, a ? (a.emoji ? a.emoji + " " : "") + a.t : "", calOfAction(a || {}), !!b.avviso]); };
@@ -5966,7 +6009,7 @@ async function gsync(){
     // impegni di Google creati, cambiati o cancellati qui
     for (const e of gevents) {
       const date = addD(WEEK0, e.d), sig = evSig(e, date), calId = calIdOf(e.cal) || e.calId; if (!calId) continue;
-      const body = {summary: (e.emoji ? e.emoji + " " : "") + e.t, ...gTime(date, e.s, e.dur, e.allDay), location: e.loc || "", description: e.desc || "",
+      const body = {summary: (e.emoji ? e.emoji + " " : "") + e.t, ...gTime(date, e.s, e.dur, e.allDay, e.days), location: e.loc || "", description: e.desc || "",
         attendees: (e.guests || []).map(g => ({email: g[1]})), transparency: e.busy === "libero" ? "transparent" : "opaque"};
       if (e.meet && !e.hangout) body.conferenceData = {createRequest: {requestId: newId("m"), conferenceSolutionKey: {type: "hangoutsMeet"}}};
       // la ripetizione parte una volta sola (repSent), fuori dalla firma: così gli eventi già salvati non sembrano cambiati
@@ -6005,7 +6048,7 @@ function fromG(ev, cal){
   let t = ev.summary || "(senza titolo)", emoji = "";
   const m = t.match(/^(\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic})*)\s+/u); if (m) { emoji = m[1]; t = t.slice(m[0].length); }
   const self = (ev.attendees || []).find(a => a.self), me = !(GCALS.find(c => c.id === cal) || {}).shared || !!self || !!(ev.organizer && ev.organizer.self) || !!(ev.creator && ev.creator.self);
-  const x = {id: ev.id, calId: ev.organizer && ev.organizer.self ? undefined : undefined, cal, acc: fam, t, emoji, date: iso(day), s, dur: Math.min(dur, 1440 - s), allDay, me,
+  const x = {id: ev.id, calId: ev.organizer && ev.organizer.self ? undefined : undefined, cal, acc: fam, t, emoji, date: iso(day), s, dur: Math.min(dur, 1440 - s), allDay, days: allDay ? Math.max(1, Math.round((en - st) / 864e5)) : 1, me,
     loc: ev.location || "", desc: ev.description || "", guests: (ev.attendees || []).filter(a => !a.self).map(a => [a.displayName || a.email, a.email]),
     meet: ev.hangoutLink || "", hangout: ev.hangoutLink || "", busy: ev.transparency === "transparent" ? "libero" : "occupato", vis: ev.visibility || "default",
     rep: ev.recurringEventId ? "serie" : "", series: ev.recurringEventId || ""};
@@ -6074,6 +6117,17 @@ setInterval(() => { const n = new Date(); if (!sameD(n, TD)) return; NOW_MIN = n
 document.addEventListener("keydown", e => {
   if ((e.key === "n" || e.key === "N") && !e.metaKey && !e.ctrlKey && !e.altKey && state.face === "kai" && !state.qadd && !e.target.closest("input, textarea, select, [contenteditable]")) {
     e.preventDefault(); openQuick("azione"); } });
+/* 5 dicembre 2026 · lo sfumato in alto del Programma compare solo quando la lista è scorsa */
+document.addEventListener("scroll", e => { const cb = $("#cbody"), t = e.target; if (cb && t && t.classList && t.classList.contains("sch") && cb.contains(t)) cb.classList.toggle("scr", t.scrollTop > 2); }, true);
+/* 5 dicembre 2026 · con un evento aperto, un tocco (o un clic) fuori lo chiude e basta: non apre l'evento o il giorno che c'è sotto.
+   Conta solo se l'evento era già aperto quando il dito è sceso: così il clic che crea un evento nuovo non lo richiude subito. */
+let evDownOpen = false;
+document.addEventListener("pointerdown", () => { evDownOpen = !!state.evDraft; }, true);
+document.addEventListener("click", e => {
+  if (!evDownOpen || !state.evDraft || state.face !== "cal") return;
+  const t = e.target; if (!t.closest || !t.closest(".capp .cmain") || t.closest("#evx, #emopop, #reppop") || (MENU.el && MENU.el.contains(t))) return;
+  e.preventDefault(); e.stopPropagation(); state.evDraft = null; state.emoFor = null; render();
+}, true);
 document.addEventListener("keydown", e => { if (e.key !== "Escape") return;
   if (state.qadd) { state.qadd = null; render(); }
   else if (state.face === "cal" && state.calScreen) { state.calScreen = null; render(); }
