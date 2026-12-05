@@ -1873,7 +1873,14 @@ html.wco body.nbar{--tb:44px}
   transform:translateX(calc(100% + 16px));opacity:0;transition:transform .2s ease .3s,opacity .2s ease .3s}
 .kapp.nb:not(.withday):has(.ntday:hover) > #day.day,.kapp.nb:not(.withday) > #day.day:hover,.kapp.nb:not(.withday):has(.nbedge.r:hover) > #day.day{transform:none;opacity:1;transition-delay:0s}
 .ntb .ntc:hover{color:var(--cal)}
-.ntb .pills{margin-right:4px}
+.fsel .dot{width:8px;height:8px;border-radius:50%;flex:none}
+.fsel .fall{background:linear-gradient(90deg,var(--pers) 50%,var(--lav) 50%)}
+.fsel .cvmenu{min-width:150px}
+.fsel .fic{transition:none} .fsel .fic path{transform-box:fill-box;transform-origin:center;transition:transform .22s ease}
+.fsel:hover .cvbtn .fic,.fsel:focus-within .cvbtn .fic{transform:none}
+.fsel:hover .fic .f1,.fsel:focus-within .fic .f1{transform:translateY(10px)} .fsel:hover .fic .f3,.fsel:focus-within .fic .f3{transform:translateY(-10px)}
+.fsel [data-fsel]{cursor:pointer;font-size:12.5px;padding:7px 10px 7px 10px}
+.ntb .fsel{margin-right:4px}
 /* il mese in breve fisso in cima alla barra dei calendari, come in Notion Calendar */
 .mmin .mmpop{position:static;opacity:1;visibility:visible;transform:none;width:auto;padding:0 2px 4px;transition:none}
 .mmin .mmpop::before{display:none}
@@ -3537,7 +3544,7 @@ const GCALS = [
    barra in alto come Notion Calendar (?barra=notion) e linea dell'ora su tutta la settimana (?ora=notion) */
 const TBAR = { v: new URLSearchParams(location.search).get("barra") || "notion" };   // dal 5 dicembre 2026 la barra alla Notion è quella del Calendario
 const NOWL = { v: new URLSearchParams(location.search).get("ora") || "notion" };
-const KBAR = { v: new URLSearchParams(location.search).get("kbarra") || "attuale" };   // la barra di Kairos: ancora da decidere
+const KBAR = { v: new URLSearchParams(location.search).get("kbarra") || "notion" };   // dal 5 dicembre 2026 anche Kairos ha la stessa barra del Calendario (?kbarra=attuale per la vecchia)
 const CMODE = { v: "cal" };   // deciso il 1 dicembre 2026: eventi come in Google Calendar, colore del calendario
 // la barra dei calendari parte chiusa (1 dicembre 2026), a meno che non l'abbia aperta tu
 const NAVST = { v: "pillola" };   // scelta il 2 dicembre 2026
@@ -3881,6 +3888,10 @@ function renderBar(){
 /* telefono: "Per obiettivo / Per scadenza" diventa un pulsante che passa all'altra vista */
 const ordBtn = cur => `<button class="hbtn" data-ordt="${cur === "piano" ? "azioni" : "piano"}" title="Ordina ${cur === "piano" ? "per scadenza" : "per obiettivo"}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M4 7l3-3 3 3M17 20V4M14 17l3 3 3-3"/></svg><span class="hbl">${cur === "piano" ? "Per obiettivo" : "Per scadenza"}</span></button>`;
 const FLAB = {tutto:"Tutto", P:"Personale", L:"Lavoro"};
+/* 5 dicembre 2026: nella barra in alto il filtro è un selettore come quello della vista del Calendario; al posto della freccia
+   il segno del filtro, tre righe che passando sopra si rovesciano (la più corta va in cima), come la freccia che gira */
+const FIC = `<svg class="fic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path class="f1" d="M4 7h16"/><path class="f2" d="M7 12h10"/><path class="f3" d="M10 17h4"/></svg>`;
+const FSEL = () => `<div class="cvsel fsel"><button class="cvbtn" aria-haspopup="menu" aria-label="Filtro: ${FLAB[state.filter]}">${state.filter !== "tutto" ? adot(state.filter) : ""}${FLAB[state.filter]}${FIC}</button><div class="pmenu cvmenu" role="menu">${[["tutto","Tutto"],["P","Personale"],["L","Lavoro"]].map(([k, l]) => `<span role="menuitem" tabindex="0" data-fsel="${k}" class="${state.filter === k ? "on" : ""}">${k === "tutto" ? `<span class="dot fall"></span>` : adot(k)}${l}</span>`).join("")}</div></div>`;
 const pills = () => phoneMQ.matches ? `<button class="hbtn" data-fmenu aria-label="Filtro: ${FLAB[state.filter]}">${state.filter !== "tutto" ? adot(state.filter) : `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>`}<span class="hbl">${FLAB[state.filter]}</span></button>` : `<div class="pills">${[["tutto","Tutto"],["P","Personale"],["L","Lavoro"]].map(([k,l]) => `<button data-f="${k}" class="${state.filter===k?"on":""}">${k!=="tutto"?adot(k):""}${l}</button>`).join("")}</div>`;
 /* passaggio di pagina con la View Transitions API: il contenuto vecchio esce in fretta (kit.leave), il nuovo
    entra dal lato verso cui vai (kit.land), durata dalla distanza; la barra resta ferma. Senza API o con
@@ -4077,6 +4088,8 @@ function fxRun(){
 }
 function bindCommon(){
   $$(".pills [data-f]").forEach(b => b.onclick = () => { state.filter = b.dataset.f; render(); });
+  $$("[data-fsel]").forEach(b => { b.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); b.click(); } };
+    b.onclick = () => { document.activeElement?.blur(); state.filter = b.dataset.fsel; render(); }; });
   $$("[data-qadd]").forEach(b => b.onclick = () => openQuick("azione"));
   $$("[data-qnew]").forEach(b => b.onclick = e => { e.stopPropagation(); openQuick(b.dataset.qnew); });
   bindDial();
@@ -4778,8 +4791,8 @@ function renderKaiFace(){
   const withDay = !withDet && (KNB ? !!state.right || (projPage && state.projDay) : ((state.screen === "piano" && state.right) || (projPage && state.projDay)));
   const ksbOpen = state.ksbOpen ?? LS("kairos-ksb", "open") === "open";
   const nl = l => KNB ? `<span class="nl">${l}</span>` : "";
-  const CAL31 = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M5.3 6.6c-.2-1.6 1-3.1 2.6-3.1h8.2c1.6 0 2.8 1.5 2.6 3.1L18.1 12l.6 5.4c.2 1.6-1 3.1-2.6 3.1H7.9c-1.6 0-2.8-1.5-2.6-3.1L5.9 12z"/><text x="12" y="15.4" text-anchor="middle" font-size="8" font-weight="700" fill="currentColor" stroke="none" font-family="system-ui,-apple-system,sans-serif">31</text></svg>`;
-  const kntb = KNB ? `<div class="ntb"><span class="ntl"></span><button class="ibtn ntsb" data-ksb title="${ksbOpen ? "Chiudi la barra" : "Tienila aperta"}" aria-label="Barra delle sezioni">${PANEL(true, ksbOpen, 18)}</button><button class="ibtn ntk ntc" data-flip title="Apri Kairos Calendar" aria-label="Apri Kairos Calendar">${CAL31}</button><span class="sp"></span>${pills()}<button class="ibtn ntrs ntday ${withDay ? "on" : ""}" data-kday title="${withDay ? "Chiudi la giornata" : "La giornata: passaci sopra per vederla, clicca per tenerla aperta"}" aria-label="La giornata">${PANEL(false, withDay, 18)}</button></div>` : "";
+  const CAL31 = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M3.5 9V7.4c0-1.9 1.5-3.4 3.4-3.4h10.2c1.9 0 3.4 1.5 3.4 3.4V9z" fill="currentColor" stroke="none"/><rect x="3.5" y="4" width="17" height="16.5" rx="3.4"/><text x="12" y="18.4" text-anchor="middle" font-size="9" font-weight="700" fill="currentColor" stroke="none" font-family="-apple-system,system-ui,sans-serif" letter-spacing="-.3">31</text></svg>`;
+  const kntb = KNB ? `<div class="ntb"><span class="ntl"></span><button class="ibtn ntsb" data-ksb title="${ksbOpen ? "Chiudi la barra" : "Tienila aperta"}" aria-label="Barra delle sezioni">${PANEL(true, ksbOpen, 18)}</button><button class="ibtn ntk ntc" data-flip title="Apri Kairos Calendar" aria-label="Apri Kairos Calendar">${CAL31}</button><span class="sp"></span>${FSEL()}<button class="ibtn ntrs ntday ${withDay ? "on" : ""}" data-kday title="${withDay ? "Chiudi la giornata" : "La giornata: passaci sopra per vederla, clicca per tenerla aperta"}" aria-label="La giornata">${PANEL(false, withDay, 18)}</button></div>` : "";
   $("#face").innerHTML = `<div class="kapp ${withDay?"withday":""} ${KNB ? "nb" : ""} ${KNB && ksbOpen ? "ko" : ""}">${kntb}${KNB && !ksbOpen ? `<span class="nbedge"></span>` : ""}${KNB && !withDay && !withDet ? `<span class="nbedge r"></span>` : ""}
     <nav class="rail">${NAV.map(([k,l,ic]) => `<button class="nav ${navOn(k)?"on":""}" data-s="${k}" data-tip="${l}" aria-label="${l}">${ic}${nl(l)}${k==="azioni"&&ripCount()?`<span class="b"></span>`:""}</button>`).join("")}<button class="nav set ${state.screen === "impostazioni" ? "on" : ""}" data-s="impostazioni" data-tip="Impostazioni" aria-label="Impostazioni">${ICO("gear", 18, 1.7)}${nl("Impostazioni")}</button><button class="nav av ${state.screen === "profilo" ? "on" : ""}" data-s="profilo" data-tip="Profilo" aria-label="Profilo">${AVATAR(28)}${nl("Profilo")}</button></nav>
     <main id="main"></main>
