@@ -1017,6 +1017,9 @@ body[data-grd=velo] .gc[data-ar]:not(.ab){background-image:linear-gradient(145de
 body[data-grd=alone] .gc[data-ar]:not(.ab){background-image:radial-gradient(120% 90% at 100% 100%,color-mix(in srgb,var(--ac) 26%,transparent) 0%,transparent 62%)}
 /* titolo dell'evento con il suo campo emoji */
 .selbar:has(.ttl){width:min(600px,calc(100% - 28px))}
+/* telefono (5 dicembre 2026): il titolo su una riga, i pulsanti sotto, sopra la barra in basso */
+@media (max-width:720px){.selbar{flex-wrap:wrap;gap:8px;padding:12px;bottom:calc(96px + env(safe-area-inset-bottom))}
+  .selbar.selbar > .ttl{flex:1 1 calc(100% - 50px);order:0} .selbar.selbar > [data-m="x"]{order:1} .selbar.selbar > :is(.btn,.hrs,[data-m="avviso"]){order:2} .selbar.selbar > .btn{flex:1 1 auto;padding-left:8px;padding-right:8px}}
 .selbar .ttl{flex:1;min-width:0;display:flex;align-items:center;gap:10px}
 .selbar .emof{flex:none;width:40px;height:40px;border-radius:11px;display:grid;place-items:center;font-size:21px;background:var(--col);box-shadow:inset 0 0 0 1px var(--hover);transition:transform 160ms cubic-bezier(.1,.75,.15,1)}
 .selbar .emof:hover{transform:scale(1.06)} .selbar .emof.open{box-shadow:inset 0 0 0 1.5px var(--muted)}
@@ -3605,6 +3608,15 @@ function schedule(a, d, s){
   blocks = blocks.filter(b => !(b.a === a.id && a.stato === "da_ripianificare"));
   blocks.push({a:a.id, d, s, dur:a.dur}); a.stato = "pianificata";
 }
+/* togliere un'azione dal calendario (5 dicembre 2026): spariscono i suoi blocchi da oggi in poi (gsync cancella
+   l'evento su Google) e l'azione torna "da fare", con la sua scadenza. I blocchi passati restano come storia. */
+const blocksAhead = id => allBlocks().filter(b => b.a === id && fromKey(b.date) >= TD).sort((x, y) => fromKey(x.date) - fromKey(y.date) || x.s - y.s);
+function unschedule(a){
+  const ahead = b => b.a === a.id && fromKey(b.date) >= TD;
+  blocks = blocks.filter(b => !ahead({...b, date: key(addD(WEEK0, b.d))}));
+  for (let i = FUT.length - 1; i >= 0; i--) if (ahead(FUT[i])) FUT.splice(i, 1);
+  if (["pianificata", "da_ripianificare"].includes(a.stato)) a.stato = "da_fare";
+}
 function firstFree(a, d){
   const busy = [...gevents.filter(x=>x.d===d).map(x=>[x.s,x.s+x.dur]), ...blocks.filter(x=>x.d===d).map(x=>[x.s,x.s+x.dur])];
   let s = d === TODAY ? Math.max(9*60, Math.ceil(NOW_MIN/30)*30) : 9*60;
@@ -4353,7 +4365,7 @@ function renderSel(){
   const shown = (a.emoji || autoEmo(a.t) || "").trim(), fixed = !!a.emoji;
   el.innerHTML = `<div class="ttl"><button class="emof ${fixed ? "fix" : "auto"} ${state.emoFor === state.sel ? "open" : ""}" data-m="emoji" title="${fixed ? "Emoji scelta da te" : "Emoji automatica dal titolo"} · clic per cambiarla">${shown || `<span class="ph">+</span>`}</button>
     <div class="x"><input class="tin" value="${esc(a.t)}" aria-label="Titolo dell'evento" spellcheck="false"><small>${DAYS[b.d][0]} ${hhmm(b.s)}–${hhmm(b.s+b.dur)} · ${esc(where)}</small></div></div>
-    ${a.stato === "fatta" ? `<span class="hrs" style="color:var(--ok)">Fatta</span>` : `<button class="btn main" data-m="fatta">Fatta</button><button class="btn" data-m="slitta">Slitta</button>`}<button class="btn ${a.rip && a.rip.unit ? "on" : ""}" data-m="ripeti" title="${esc(repText(a.rip, b.s))}">↻ ${a.rip && a.rip.unit ? repShort(a.rip) : "Ripeti"}</button>
+    ${a.stato === "fatta" ? `<span class="hrs" style="color:var(--ok)">Fatta</span>` : `<button class="btn main" data-m="fatta">Fatta</button><button class="btn" data-m="slitta">Slitta</button><button class="btn" data-m="togli" title="Toglila dal calendario: resta tra le azioni">Togli</button>`}<button class="btn ${a.rip && a.rip.unit ? "on" : ""}" data-m="ripeti" title="${esc(repText(a.rip, b.s))}">↻ ${a.rip && a.rip.unit ? repShort(a.rip) : "Ripeti"}</button>
     <button class="ibtn ${b.avviso ? "on" : ""}" data-m="avviso" title="${b.avviso ? "Ti avvisa quando inizia: clic per toglierlo" : "Avvisami quando inizia"}" aria-pressed="${!!b.avviso}" aria-label="Avvisami quando inizia">${ICO("bell", 17, 1.7)}</button>
     <button class="ibtn" data-m="x">${I.x}</button>`;
   $(".capp > .cmain").appendChild(el);
@@ -4369,6 +4381,7 @@ function renderSel(){
   el.querySelectorAll("[data-m]").forEach(btn => btn.onclick = () => {
     const k = btn.dataset.m;
     if (k === "emoji") { state.emoFor = state.emoFor === state.sel ? null : state.sel; state.repFor = null; render(); return; }
+    if (k === "togli") { unschedule(a); state.sel = null; toast("Tolta dal calendario: resta tra le azioni"); return; }
     if (k === "avviso") { b.avviso = !b.avviso; toast(b.avviso ? `Ti avviso alle ${hhmm(b.s)}, quando inizia` : "Niente avviso per questo blocco"); render(); return; }
     if (k === "ripeti") { if (state.repFor === "b" + state.sel) state.repFor = null; else { state.repFor = "b" + state.sel; state.repDraft = a.rip ? {...a.rip, days:[...a.rip.days]} : repNew(b.d); } render(); return; } if (k === "fatta") { fattaAzione(a); FX.barra = state.sel; } if (k === "slitta") a.stato = "da_ripianificare";
     state.sel = null; if (k === "slitta") toast("Torna domattina tra le azioni da ripianificare"); else render();
@@ -4800,9 +4813,10 @@ document.addEventListener("contextmenu", e => {
   const r = e.target.closest(".act[data-a], .rw[data-a]"); if (!r || state.face !== "kai") return;
   const a = A(r.dataset.a); if (!a) return; e.preventDefault();
   const at = {getBoundingClientRect: () => ({left: e.clientX, right: e.clientX, top: e.clientY, bottom: e.clientY})};
-  const html = () => `<div class="ph">${esc(a.t)}</div>${STMENU.map(([k, l, d]) => `<span data-stpick="${k}" class="${a.stato === k ? "on" : ""}"><span class="ring ${ringCls({stato:k})}"></span>${l}<small>${d}</small></span>`).join("")}
+  const html = () => `<div class="ph">${esc(a.t)}</div><span data-stedit><span class="ring" style="visibility:hidden"></span>Modifica<small>Titolo, scadenza, promemoria</small></span>${STMENU.map(([k, l, d]) => `<span data-stpick="${k}" class="${a.stato === k ? "on" : ""}"><span class="ring ${ringCls({stato:k})}"></span>${l}<small>${d}</small></span>`).join("")}
     ${a.stato === "in_attesa" || state.stWait === a.id ? `<div class="stwait"><input class="fi" id="stw" placeholder="Cosa aspetti? Es. le foto da Anna" value="${esc(a.nota || "")}" autocomplete="off"><button class="btn main" id="stwok">Ok</button></div>` : ""}`;
   const bind = m => {
+    const ed = m.querySelector("[data-stedit]"); if (ed) ed.onclick = ev => { ev.stopPropagation(); menuClose(() => openEdit(a.id)); };
     m.querySelectorAll("[data-stpick]").forEach(it => it.onclick = ev => { ev.stopPropagation(); const k = it.dataset.stpick;
       if (k === "in_attesa") { a.stato = k; state.stWait = a.id; m.innerHTML = html(); bind(m); m.querySelector("#stw")?.focus(); return; }
       a.stato = k; if (k !== "in_attesa") delete a.nota; state.stWait = null; K.suono.scelta(1, 1.3); menuClose(() => render()); });
@@ -5560,13 +5574,15 @@ function renderHome(){
 function renderDue(){
   const L = dueList(), grp = [["Scadute", a => dueDays(a) < 0], ["Oggi", a => dueDays(a) === 0], ["Domani", a => dueDays(a) === 1], ["Questa settimana", a => dueDays(a) > 1 && dueDate(a.due) <= addD(WEEK0, 6)], ["Più avanti", a => dueDate(a.due) > addD(WEEK0, 6)]];
   const lbl = a => { const n = dueDays(a), d = dueDate(a.due); return n < 0 ? `scaduta ${-n === 1 ? "ieri" : `da ${-n} giorni`}` : n === 0 ? "oggi" : n === 1 ? "domani" : `${GD3[d.getDay()]} ${d.getDate()}`; };
-  const row = a => { const [ar, link] = linkOf(a), g = goalOf(a), go = g ? g.id : a.ms || "";
-    return `<div class="act drow ${a.stato}" data-a="${a.id}"><span class="ring ${ringCls(a)}" data-done="${a.id}" role="checkbox" aria-checked="false" aria-label="Segna come fatta"></span>
-      <span class="dmain" ${go ? `data-go="${go}"` : ""}><span class="t">${esc(a.t)}</span><small><i style="background:${ar ? areaColor(ar) : "var(--faint)"}"></i>${esc(link)}</small></span>
+  const row = a => { const [ar, link] = linkOf(a);
+    return `<div class="act drow ${a.stato}" data-a="${a.id}" data-aedit="${a.id}"><span class="ring ${ringCls(a)}" data-done="${a.id}" role="checkbox" aria-checked="false" aria-label="Segna come fatta"></span>
+      <span class="dmain"><span class="t">${esc(a.t)}</span><small><i style="background:${ar ? areaColor(ar) : "var(--faint)"}"></i>${esc(link)}</small></span>
       <span class="dd ${dueDays(a) < 0 ? "late" : ""}">${lbl(a)}${a.time != null ? ` · ${hhmm(a.time)}` : ""}${a.rip && a.rip.unit ? ICO("rep", 11, 2.2) : ""}${a.rem ? ICO("bell", 11, 2.2) : ""}</span></div>`; };
   $("#main").innerHTML = `<header class="top"><h1>Scadenze</h1><span class="sp"></span>${pills()}</header><div class="dl">
     ${L.length ? grp.map(([t, f]) => { const xs = L.filter(f); return xs.length ? `<div class="dgh">${t}<span>${xs.length}</span></div><div class="dcard">${xs.map(row).join("")}</div>` : ""; }).join("")
       : `<div class="dempty"><b>Niente in scadenza</b><span>Le azioni con una data compaiono qui, anche quelle senza obiettivo.</span></div>`}</div>`;
+  // un tocco sulla riga riapre l'azione per modificarla (5 dicembre 2026); il cerchio la spunta come prima
+  $$("#main [data-aedit]").forEach(r => r.onclick = e => { if (e.target.closest("[data-done]")) return; openEdit(r.dataset.aedit); });
 }
 /* dopo "Aggiungi": il logo corallo arriva con un rimbalzo e sorride, poi se ne va. Piccolo e senza velo:
    aggiungere non è un traguardo (quello ha la festa grande). Un suono solo, il tic del pulsante. */
@@ -5643,6 +5659,16 @@ const QDIAL = [["progetto","Progetto","un lavoro con una consegna",ICO("folder2"
 const JICONS = ["route","compass","heart","leaf","plane","book","coin","bolt"];   // le icone tra cui scegliere per un journey
 const qDefaults = type => ({type, t:"", due: type === "traguardo" ? todayStr(14) : "", time:null, rep:"", rem:"", link:"",
   goal: (goals.find(g => g.stato !== "abbandonato") || goals[0] || {}).id, area: state.filter === "P" ? "P" : "L", mis:"traguardi", num:"", unita:"", cliente:"", journey:"", jico:"route"});
+/* modificare un'azione già creata (5 dicembre 2026): la stessa finestra del "+", già compilata */
+const repKeyOf = r => !r || !r.unit ? "" : r.unit === "giorno" ? "g" : r.unit === "mese" ? "m" : r.unit === "anno" ? "a"
+  : r.unit === "settimana" ? (r.n === 2 ? "s2" : (r.days || []).length === 5 ? "f" : "s") : "";
+function openEdit(id){
+  const a = A(id); if (!a) return; clearPops();
+  const d = a.due ? dueDate(a.due) : null, rep = repKeyOf(a.rip), due = d ? dueKey(d) : "";
+  state.qadd = {...qDefaults("azione"), edit: a.id, t: a.t, due, due0: due, time: a.time != null ? a.time : null, rep, rep0: rep,
+    rem: a.rem || "", link: a.ms ? a.ms : a.goal ? "g:" + a.goal : ""};
+  state.qanim = true; K.suono.premi(); render();
+}
 function openQuick(type){ clearPops(); state.qadd = qDefaults(type); state.qanim = true; state.qfocus = true; K.suono.premi(); render(); }
 /* il menu del "+" vive fuori da render(): passarci sopra non ridisegna la pagina */
 const hoverMQ = matchMedia("(hover:hover) and (min-width:721px)");
@@ -5677,6 +5703,7 @@ function renderQuickAdd(){
   const big = ["obiettivo","progetto","journey"].includes(q.type);
   const body = q.type === "azione" ? `<input class="qin" id="qt" placeholder="Cosa devi fare?" value="${esc(q.t)}" autocomplete="off">
       <div class="qlab">Scadenza</div><button class="qdate ${q.due ? "set" : ""}" data-qpick>${ICO("calchk", 17, 1.8)}<span>${dueSummary(q)}</span>${ICO("chev", 15, 2)}</button>
+      ${q.edit && blocksAhead(q.edit).length ? (bs => `<div class="qlab">In calendario</div><div class="qdate set" style="cursor:default">${ICO("clock", 17, 1.8)}<span style="${q.unplan ? "text-decoration:line-through;opacity:.55" : ""}">${bs.map(b => `${dayName(fromKey(b.date))} ${hhmm(b.s)}–${hhmm(b.s + b.dur)}`).join(", ")}</span><button class="btn ghost" data-qunplan style="flex:none;width:auto;margin-left:auto;padding:5px 12px">${q.unplan ? "Rimetti" : "Togli"}</button></div>${q.unplan ? `<p class="qnote" style="margin:2px 2px 0;font-size:12.5px;color:var(--faint)">Quando salvi esce dal calendario e resta tra le azioni, con la sua scadenza.</p>` : ""}`)(blocksAhead(q.edit)) : ""}
       <div class="qlab">Di cosa fa parte</div><select class="qsel" id="qlink"><option value="">Nessun obiettivo o progetto</option>${goals.filter(g => g.stato !== "abbandonato" && !msOpen.some(m => m.goal === g.id)).map(g => `<option value="g:${g.id}" ${q.link === "g:" + g.id ? "selected" : ""}>${esc(g.breve || g.titolo)}</option>`).join("")}${msOpen.map(m => `<option value="${m.id}" ${q.link === m.id ? "selected" : ""}>${esc(m.goal ? G(m.goal).breve + " · " + m.titolo : m.breve || m.titolo)}</option>`).join("")}</select>`
     : q.type === "traguardo" ? `<input class="qin" id="qt" placeholder="Il traguardo, per esempio: video 7 e 8 montati" value="${esc(q.t)}" autocomplete="off">
       <div class="qlab">Di quale obiettivo</div><select class="qsel" id="qgoal">${goals.filter(g => g.stato !== "abbandonato").map(g => `<option value="${g.id}" ${q.goal === g.id ? "selected" : ""}>${esc(g.breve || g.titolo)}</option>`).join("")}</select>
@@ -5694,9 +5721,9 @@ function renderQuickAdd(){
         : `<div class="qlab">Journey</div><select class="qsel" id="qjo"><option value="">Nessun journey</option>${journeys.map(j => `<option value="${j.id}" ${q.journey === j.id ? "selected" : ""}>${esc(j.nome)}</option>`).join("")}</select>`}
       <div class="qlab">Consegna</div><button class="qdate ${q.due ? "set" : ""}" data-qpick>${ICO("calchk", 17, 1.8)}<span>${q.due ? dueSummary(q) : "Scegli la data di consegna"}</span>${ICO("chev", 15, 2)}</button>`;
   const foot = big ? `<button class="btn ghost" data-qx>Annulla</button><span class="sp"></span><button class="btn alt" data-qopen>Salva e apri</button><button class="btn main" data-qsave>Salva</button>`
-    : `<button class="btn ghost" data-qx>Annulla</button><button class="btn main" data-qsave>Aggiungi</button>`;
-  $("#face").insertAdjacentHTML("beforeend", `<div class="qback" id="qback"></div><div class="qsheet" id="qsheet" role="dialog" aria-label="Aggiungi">
-    <div class="qgrab"></div><div class="qtypes">${QTYPES.map(([k, l]) => `<button data-qtype="${k}" class="${q.type === k ? "on" : ""}">${l}</button>`).join("")}</div>
+    : `<button class="btn ghost" data-qx>Annulla</button><button class="btn main" data-qsave>${q.edit ? "Salva" : "Aggiungi"}</button>`;
+  $("#face").insertAdjacentHTML("beforeend", `<div class="qback" id="qback"></div><div class="qsheet" id="qsheet" role="dialog" aria-label="${q.edit ? "Modifica azione" : "Aggiungi"}">
+    <div class="qgrab"></div>${q.edit ? `<div class="qlab" style="margin-top:2px">Modifica azione</div>` : `<div class="qtypes">${QTYPES.map(([k, l]) => `<button data-qtype="${k}" class="${q.type === k ? "on" : ""}">${l}</button>`).join("")}</div>`}
     ${body}<div class="qfoot">${foot}</div></div>`);
   const sh = $("#qsheet"); placeSheet(sh);
   if (state.qanim && typeof K !== "undefined" && !K.ridotto()) { K.anima(sh, [{transform:"translateY(100%)"}, {transform:"none"}], {ms: Math.max(220, K.dur(sh.offsetHeight, 1)), ease:"kit.land", tieni:false}); K.anima($("#qback"), [{opacity:0}, {opacity:1}], {ms:200, ease:"m3.standard", tieni:false}); }
@@ -5709,6 +5736,7 @@ function renderQuickAdd(){
   $$("#qsheet [data-qk]").forEach(b => b.onclick = () => { q[b.dataset.qk] = b.dataset.qv; K.suono.scelta(1, 1.3); render(); if (b.dataset.qk === "mis" && q.mis === "numero") $("#qnum")?.focus(); });
   $$("#qsheet [data-qpick]").forEach(b => b.onclick = () => { q.prev = {due: q.due, time: q.time, rep: q.rep, rem: q.rem}; q.pick = true; q.dpScroll = null; K.suono.premi(); render(); });
   const ql = $("#qlink"); if (ql) ql.onchange = e => { q.link = e.target.value; };
+  const qu0 = sh.querySelector("[data-qunplan]"); if (qu0) qu0.onclick = () => { q.unplan = !q.unplan; K.suono.scelta(1, 1.3); render(); };
   const qg = $("#qgoal"); if (qg) qg.onchange = e => { q.goal = e.target.value; };
   const qn = $("#qnum"); if (qn) qn.oninput = e => { q.num = e.target.value; };
   const qu = $("#qunit"); if (qu) { qu.oninput = e => { q.unita = e.target.value; }; qu.onkeydown = e => { if (e.key === "Enter") save(e.metaKey || e.ctrlKey); }; }
@@ -5716,6 +5744,18 @@ function renderQuickAdd(){
   const qj = $("#qjo"); if (qj) qj.onchange = e => { q.journey = e.target.value; };
   function save(andOpen){
     if (!q.t.trim()) return t && t.focus();
+    if (q.type === "azione" && q.edit) {
+      const a = A(q.edit); if (!a) { state.qadd = null; render(); return; }
+      a.t = q.t.trim();
+      if (q.link !== (a.ms ? a.ms : a.goal ? "g:" + a.goal : "")) { const ar = areaOf(a);
+        a.ms = q.link && !q.link.startsWith("g:") ? q.link : undefined; a.goal = q.link && q.link.startsWith("g:") ? q.link.slice(2) : undefined;
+        a.area = q.link ? undefined : (a.area || ar); }
+      a.due = q.due || undefined; a.time = q.due && q.time != null ? q.time : undefined; a.rem = q.due && q.rem ? q.rem : undefined;
+      // la ripetizione si ricalcola solo se cambia, o se cambia il giorno (le settimanali ripartono dal giorno nuovo)
+      if (!q.due || !q.rep) a.rip = undefined;
+      else if (q.rep !== q.rep0 || q.due !== q.due0) a.rip = repFromKey(q.rep, dueDate(q.due));
+      if (q.unplan) unschedule(a);
+      state.qadd = null; K.suono.premi(); render(); toast(q.unplan ? "Tolta dal calendario" : "Azione aggiornata"); return; }
     if (q.type === "azione") {
       actions.push({id: "a" + (++uid), t: q.t.trim(), ms: q.link && !q.link.startsWith("g:") ? q.link : undefined, goal: q.link && q.link.startsWith("g:") ? q.link.slice(2) : undefined, area: q.link ? undefined : (state.filter === "L" ? "L" : "P"), dur: 30, stato: "da_fare", due: q.due || undefined,
         time: q.due && q.time != null ? q.time : undefined, rem: q.due && q.rem ? q.rem : undefined, rip: q.due && q.rep ? repFromKey(q.rep, dueDate(q.due)) : undefined});
