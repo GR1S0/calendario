@@ -24,7 +24,11 @@
   --warn:#F56A5E; --ok:#7CC08A; --wait:#E2C068; --pers:#F28A3C; --lav:#8EA9FF; --acc:#F56A5E; --cal:#A68BFA;
 }
 body.oldc{--bg:#0F0F11; --side:#0A0A0B; --col:#151518; --card:#1E1E23; --hover:#27272D; --ink:#EDEDEF; --muted:#8F8F96; --faint:#56565D; --line:#222227; --float:#121215}
-*{box-sizing:border-box}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+/* niente lampo blu al tocco e niente selezione blu tenendo premuto (5 dicembre 2026): si seleziona solo dove si scrive */
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,select,[contenteditable],[contenteditable] *{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+img,svg{-webkit-user-drag:none}
 html,body{margin:0;height:100%}
 body{background:var(--bg);color:var(--ink);font-family:var(--fui,"K Object"),system-ui,sans-serif;font-size:13.5px;line-height:1.45;-webkit-font-smoothing:antialiased;overflow:hidden}
 button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0;text-align:left}
