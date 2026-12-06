@@ -1687,6 +1687,12 @@ body.nowl :is(.dayv,.pday) .tl .now::before{left:0;top:-4px;width:2px;height:10p
   /* Mese: il numero di oggi centrato nella casella e i pallini sotto, come negli altri giorni */
   .mc.today .dn{width:24px;margin:0 calc(50% - 12px);padding:0;text-align:center;border-radius:6px}
 }
+/* 6 dicembre 2026 · 3 giorni sul telefono come la Settimana del Mac: la pillola con l'ora nella colonna delle ore e la linea tenue
+   che attraversa tutti i giorni (la colonna delle ore qui è larga 36 px) */
+.wk.p3 .wkb .nowall{left:36px}
+.wk.p3 .wkb .nowp{right:1px;padding:3px 3px;font-size:10px}
+/* Anno sul telefono: il numero dell'anno in mezzo, quando dopo dicembre si continua */
+.ygrid .yhd{grid-column:1/-1;font-size:22px;font-weight:600;padding:18px 8px 2px;font-family:var(--fd,var(--fui,"K Object")),system-ui,sans-serif}
 /* pagina Impostazioni */
 #main.sbk{box-shadow:-14px 0 30px rgba(10,10,14,.35);will-change:transform}   /* mentre la trascini verso destra */
 /* 6 dicembre 2026: testata con le schede sotto il titolo (varianti sh-a, sh-b, sh-c: vedi setHead) */
@@ -4571,7 +4577,7 @@ function calGo(n){ const dir = n === 0 ? Math.sign(homeAnchor(state.calView) - s
 function calMove(n){
   clearPops();
   const a = state.anchor, v = state.calView;
-  if (n === 0) { state.anchor = homeAnchor(); state.schFor = null; }
+  if (n === 0) { state.anchor = homeAnchor(); state.schFor = null; state.yrJump = true; }
   else if (v === "programma") state.anchor = addD(a, 7*n);
   else if (v === "giorno") state.anchor = addD(a, n);
   else if (v === "settimana") state.anchor = sunHome(a) ? addD(TD, n > 0 ? 1 + 7 * (n - 1) : -1 + 7 * (n + 1)) : addD(a, (phoneMQ.matches ? 3 : 7)*n);
@@ -4623,7 +4629,7 @@ function calPhone3(){
   return `<div class="wk p3">
     <div class="wkh" style="grid-template-columns:${cols}"><div></div>${days.map(d => `<button data-cd="${key(d)}" class="${sameD(d,TD)?"today":""} ${isWE(d)?"we":""}">${GG[(d.getDay()+6)%7]}<b>${d.getDate()}</b></button>`).join("")}</div>
     ${adRow(days, cols)}
-    <div class="wkb" id="wkb" style="grid-template-columns:${cols};--H:${H}px"><div class="hcol">${Array.from({length:TL1-TL0},(_,i) => `<div>${i?hhmm((TL0+i)*60):""}</div>`).join("")}</div>${days.map(d => timelineFor(d, H, {cls: (sameD(d,TD)?"on":"") + (isWE(d)?" we":"")})).join("")}</div>
+    <div class="wkb" id="wkb" style="grid-template-columns:${cols};--H:${H}px"><div class="hcol">${Array.from({length:TL1-TL0},(_,i) => `<div>${i?hhmm((TL0+i)*60):""}</div>`).join("")}${nowWk(days, H, "p")}</div>${days.map(d => timelineFor(d, H, {cls: (sameD(d,TD)?"on":"") + (isWE(d)?" we":"")})).join("")}${nowWk(days, H, "l")}</div>
   </div>`;
 }
 function calPhoneDay(){
@@ -4653,8 +4659,23 @@ function calMonth(){
   }
   return `<div class="mgrid ${wkn ? "mwk" : ""}"><div class="mhead">${wkn ? `<div class="mwn">Sett.</div>` : ""}${GG.map(g => `<div>${g}</div>`).join("")}</div><div class="mrows">${rows}</div></div>`;
 }
+/* 6 dicembre 2026 · Anno sul telefono: i mesi uno dopo l'altro, senza fine verso il basso (dopo dicembre l'anno dopo, col suo numero
+   in mezzo); si apre sul mese di adesso, e scorrendo in su si vedono i mesi prima dello stesso anno. L'anno in alto segue lo scorrimento;
+   lo swipe a sinistra o a destra porta a gennaio dell'anno dopo o di quello prima di quello scritto in alto. Sul Mac resta l'anno intero */
+const yearMonths = y => Array.from({length:12}, (_,mo) => {
+    const start = monday(new Date(y, mo, 1)), lastMon = monday(new Date(y, mo+1, 0)); let cells = "";
+    for (let w = start; w <= lastMon; w = addD(w, 7)) {
+      for (let i = 0; i < 7; i++) { const d = addD(w, i), out = d.getMonth() !== mo;
+        cells += `<span class="${out?"out":""} ${!out&&inSeason(d)?"ss":""} ${!out&&sameD(d,TD)?"td":""}">${d.getDate()}</span>`; }
+    }
+    return `<button class="ym ${y===TD.getFullYear()&&mo===TD.getMonth()?"cur":""}" data-cm="${y}-${mo}"><b>${MESI[mo]}</b><div class="yg">${"LMMGVSD".split("").map(c => `<i>${c}</i>`).join("")}${cells}</div></button>`;
+  }).join("");
+const yearBlock = (y, head) => `${head ? `<div class="yhd">${y}</div>` : ""}${yearMonths(y)}`;
 function calYear(){
   const y = state.anchor.getFullYear();
+  if (phoneMQ.matches) { if (state.yrFor !== y) { state.yrFor = y; state.yrTo = y + 1; state.yrY = null; }
+    let html = ""; for (let k = y; k <= state.yrTo; k++) html += yearBlock(k, k > y);
+    return `<div class="yleg"><i></i>${SEASON.nome}: ${SEASON.da} → ${SEASON.a}${S1.getFullYear() !== TD.getFullYear() ? " " + S1.getFullYear() : ""}</div><div class="ygrid yinf">${html}</div>`; }
   const months = Array.from({length:12}, (_,mo) => {
     const start = monday(new Date(y, mo, 1)), lastMon = monday(new Date(y, mo+1, 0)); let cells = "";
     for (let w = start; w <= lastMon; w = addD(w, 7)) {
@@ -4801,9 +4822,7 @@ function renderCalFace(){
       const t = e.changedTouches[0], dx = t.clientX - s0.x, dy = t.clientY - s0.y;
       if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) { const n = dx < 0 ? 1 : -1;
         if (s0.strip && state.calView === "giorno") { K.suono.volo(320, 1.3); vt(n, "x", () => { clearPops(); state.anchor = addD(state.anchor, 7 * n); syncDay(); state.sel = null; render(); }); }
-        else calGo(n); return; }
-      if (state.calView === "anno" && Math.abs(dy) > 70 && Math.abs(dy) > Math.abs(dx) * 1.5 && (dy < 0 ? s0.bot : s0.top)) { const n = dy < 0 ? 1 : -1;
-        K.suono.volo(320, 1.3); vt(n, "y", () => { calMove(n); const el = sc(); el.scrollTop = n > 0 ? 0 : el.scrollHeight; }); } }; } }
+        else { if (state.calView === "anno") { const hy = +(($(".capp .top h1") || {}).textContent || "").trim(); if (hy) { state.anchor = new Date(hy, 0, 1); state.yrJump = true; } } calGo(n); } return; } }; } }
   // trackpad: due dita a destra o a sinistra cambiano periodo (con una pausa, per non saltarne tre)
   const cbd = $("#cbody"); if (cbd) cbd.onwheel = e => { if (Math.abs(e.deltaX) < Math.abs(e.deltaY) * 1.2) return; e.preventDefault();
     if (calGo.lock) return; calGo.acc = (calGo.acc || 0) + e.deltaX; clearTimeout(calGo.t); calGo.t = setTimeout(() => calGo.acc = 0, 180);
@@ -4812,6 +4831,15 @@ function renderCalFace(){
   $$("[data-wk]").forEach(b => b.onclick = () => { clearPops(); state.anchor = fromKey(b.dataset.wk); state.calView = "settimana"; syncDay(); state.sel = null; render(); });
   $$("[data-cd2]").forEach(b => b.onclick = () => { clearPops(); state.anchor = fromKey(b.dataset.cd2); syncDay(); render(); });
   $$("[data-cw]").forEach(b => b.onclick = () => { state.anchor = fromKey(b.dataset.cw); state.calView = "settimana"; syncDay(); render(); });
+  { const yg = $(".ygrid.yinf"); if (yg) {
+    const topOf = el => el.getBoundingClientRect().top - yg.getBoundingClientRect().top + yg.scrollTop;
+    if (state.yrJump || state.yrY == null) { state.yrJump = false; const cur = state.yrFor === TD.getFullYear() && yg.querySelector(".ym.cur");
+      yg.scrollTop = cur ? Math.max(0, topOf(cur) - 6) : 0; } else yg.scrollTop = state.yrY;
+    const h1 = $(".capp .top h1");
+    const head = () => { const top = [...yg.querySelectorAll(".ym")].find(m => topOf(m) + m.offsetHeight > yg.scrollTop + 8); if (top && h1) h1.textContent = top.dataset.cm.split("-")[0]; };
+    const bindYm = () => yg.querySelectorAll("[data-cm]").forEach(b => b.onclick = () => { const [yy, mm] = b.dataset.cm.split("-").map(Number); state.anchor = new Date(yy, mm, 1); state.calView = "mese"; render(); });
+    const more = () => { if (yg.scrollTop + yg.clientHeight > yg.scrollHeight - 700) { state.yrTo++; yg.insertAdjacentHTML("beforeend", yearBlock(state.yrTo, true)); bindYm(); } };
+    head(); more(); yg.onscroll = () => { state.yrY = yg.scrollTop; head(); more(); }; } }
   $$("[data-cm]").forEach(b => b.onclick = () => { const [yy, mm] = b.dataset.cm.split("-").map(Number); state.anchor = new Date(yy, mm, 1); state.calView = "mese"; render(); });
   if (state.sel != null) renderSel();
   bindCreate();
