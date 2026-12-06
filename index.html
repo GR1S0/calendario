@@ -440,6 +440,14 @@ body.oldc .capp :is(.wkh,.wkb,.wkad,.dayv){--line:#19191C}
 body.light .capp :is(.wkh,.wkb,.wkad,.dayv){--line:#EDEDF1}
 .capp .wkb .ev{left:0;right:var(--egap)}
 .capp .wkad .adc{padding:0 var(--egap) 0 1px}
+/* 6 dicembre 2026: gli eventi di tutto il giorno di un giorno solo finiscono come quelli con l'ora; quelli di più giorni vanno fino alla
+   riga del giorno dopo, così si vede che continuano. I giorni della settimana centrati sulla colonna. Titoli degli eventi un po' più grandi.
+   Il titolo (6 – 12 dicembre) più staccato dal divisore della barra sopra */
+.capp .wkad .adc.mul{padding-right:0}
+.capp .wk:not(.p3) .wkh button{text-align:center}
+.capp .wk:not(.p3) .wkb .ev{font-size:12.5px} .capp .wk:not(.p3) .wkb .ev .tm{font-size:11px}
+@media (min-width:721px){ .capp .wk:not(.p3) .wkad .adev{font-size:12px} }
+.capp.nb .cmain > .top{padding-top:22px;padding-bottom:10px}
 /* 6 dicembre 2026: la colonna di oggi non ha più un colore suo (resta il numero nel cerchio); sabato e domenica hanno lo stesso
    colore, diverso dagli altri giorni, anche quando uno dei due è oggi */
 .capp :is(.wkb .tl.on,.wkad .adsep.on){background-color:transparent}
@@ -2336,6 +2344,20 @@ body.light[data-evl=pieni] .sev:not(.ghost) b,body.light[data-evl=pieni] .sev:no
 body.light .ev.k.cc.fatta{background:color-mix(in srgb,var(--c) 10%,#FFFFFF) !important;color:#8A8A94 !important;border-left-color:color-mix(in srgb,var(--c) 45%,#FFFFFF) !important}
 body.light .ev.k.cc.fatta .n{font-weight:400}
 body.light .mi.k.fatta{background:none;color:#8A8A94}
+/* 6 dicembre 2026 · Calendario chiaro come la prova A approvata (mockup/calendario-chiaro.html): eventi col filo del colore a sinistra,
+   quelli che devono arrivare più pieni (45%), quelli passati meno pieni (32%) e velati; testo scuro della stessa tinta.
+   Fatte, da ripianificare e quelle in trasparenza dei calendari condivisi restano come sono */
+body.light .capp :is(.wkh,.wkb,.wkad,.dayv){--line:#EDEDEF}
+body.light .capp .wkh button{color:#8A8A92} body.light .capp .wkh b{color:#3A3A40}
+body.light .capp :is(.ev.g.cc,.ev.k.cc):not(.ghost):not(.da_ripianificare):not(.fatta){background:color-mix(in srgb,var(--c) 45%,#FFFFFF) !important;border-left:3px solid var(--c) !important;
+  border-radius:4px !important;color:color-mix(in srgb,var(--c) 38%,#0F0F13) !important;box-shadow:none !important}
+body.light .capp :is(.ev.g.cc,.ev.k.cc).past:not(.ghost):not(.da_ripianificare):not(.fatta){background:color-mix(in srgb,var(--c) 32%,#FFFFFF) !important;color:color-mix(in srgb,var(--c) 42%,#141418) !important}
+body.light .capp :is(.ev.g.cc,.ev.k.cc) .n{font-weight:600}
+body.light .capp :is(.ev.g.cc,.ev.k.cc) .tm{opacity:.75}
+body.light .capp .adev{background:color-mix(in srgb,var(--c) 45%,#FFFFFF) !important;color:color-mix(in srgb,var(--c) 38%,#0F0F13) !important;box-shadow:inset 3px 0 0 var(--c) !important;border-radius:4px !important}
+body.light .capp .adev.past{background:color-mix(in srgb,var(--c) 32%,#FFFFFF) !important;color:color-mix(in srgb,var(--c) 42%,#141418) !important}
+body.light .capp :is(.ev,.adev).past{opacity:.5}
+body.light .capp .wkh .today b,body.light .capp .nowp{color:#FFFFFF !important}
 /* ===== fine tema chiaro ===== */
 /* app vera (4 dicembre 2026): niente barra del mockup, la pagina prende tutta la finestra */
 .shell{height:100vh;height:100dvh}
@@ -3836,6 +3858,9 @@ const evStart = e => e.d != null ? addD(WEEK0, e.d) : fromIso(e.date);
    come quelli di tutto il giorno, una barra sola sui giorni che copre */
 const longEv = e => !!e.allDay || (e.days || 1) > 1;
 const spanN = e => (e.days || 1) > 1 ? e.days : 1;
+/* 6 dicembre 2026: un evento già finito prende la classe "past" (nel tema chiaro è velato) */
+const evPast = e => { const st = evStart(e); if (!st || isNaN(st)) return false;
+  const end = e.allDay ? addD(st, spanN(e)) : new Date(st.getTime() + ((e.s || 0) + (e.dur || 0)) * 6e4); return end <= new Date(); };
 const dayOf = (e, d) => Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - evStart(e)) / 864e5) + 1;
 const covers = (e, d) => { const n = dayOf(e, d); return n >= 1 && n <= spanN(e); };
 const partLab = (e, d) => spanN(e) > 1 && d ? `<em class="adn">${dayOf(e, d)} di ${spanN(e)}</em>` : "";
@@ -3892,9 +3917,14 @@ const params = new URLSearchParams(location.search);
 const EMBED = params.has("embed");
 if (params.has("wco")) document.documentElement.classList.add("wco");   // anteprima della barra integrata, fuori dalla finestra installata
 const phoneMQ = matchMedia("(max-width:720px)");
+/* 6 dicembre 2026: il tema si sceglie in Impostazioni > Generale: Chiaro, Scuro o Sistema (segue il Mac o il telefono). Vale per questo
+   dispositivo; ?light=1 resta per le prove */
+const TEMA = {v: (() => { try { return localStorage.getItem("kairos-tema") || "scuro"; } catch (e) { return "scuro"; } })()};
+const lightMQ = matchMedia("(prefers-color-scheme: light)");
+const temaLight = () => TEMA.v === "chiaro" || (TEMA.v === "sistema" && lightMQ.matches);
 const state = { view:"mac",   // 3 dicembre 2026: si apre sul Mac; "App telefono" passa al telefono, ricliccando il pulsante acceso si torna al Mac
   face: params.get("face") || (window.KAIROS_APP === "cal" ? "cal" : "kai"), screen: params.get("screen") || "piano", pv: params.get("pv") || "colonne",
-  filter:"tutto", day:TODAY, tint: !params.has("notint"), oldc: params.has("oldc"), light: params.has("light"), colbar: !params.has("coldot"), gtab:"obiettivi", right:true, turns: (params.get("face") || window.KAIROS_APP) === "cal" ? 1 : 0,
+  filter:"tutto", day:TODAY, tint: !params.has("notint"), oldc: params.has("oldc"), light: params.has("light") || temaLight(), colbar: !params.has("coldot"), gtab:"obiettivi", right:true, turns: (params.get("face") || window.KAIROS_APP) === "cal" ? 1 : 0,
   calView: phoneMQ.matches ? "giorno" : "settimana", cbar: ["a","c"].includes(params.get("cbar")) ? params.get("cbar") : "a", projOpen:null, projMode: params.get("pm") || "page", projDay:false, pScroll:0, pScrollFor:null, tl:"v", tls:"a", msSel:null, addTo:null, confirm:null, newProj:null, gdetFor:null, gdetScroll:0, anchor:new Date(TD), sel:null, gsel:null, gopen:false, peekSide:"right", peekIn:false, showDone:false, more:{}, rview:"sera", rev:{}, sera:{}, toast:"" };
 const okArea = a => state.face === "cal" || state.filter === "tutto" || state.filter === a;
 
@@ -4102,6 +4132,7 @@ function promoteMs(){
     if (ms.some(m => !m.futuro && !["raggiunto","abbandonato"].includes(m.stato))) return;
     const next = ms.find(m => m.futuro && !["raggiunto","abbandonato"].includes(m.stato)); if (next) next.futuro = false; });
 }
+lightMQ.addEventListener("change", () => { if (TEMA.v !== "sistema") return; state.light = temaLight(); renderBar(); render(true); });
 function render(rebuild){
   promoteMs();
   const root = $("#root");
@@ -4363,7 +4394,7 @@ const bandsFor = (wd, H) => { if (BANDS_OFF) return "";
 function timeline(d, H, opts={}){
   const START = TL0, END = TL1;
   const evCls = e => CMODE.v === "cal" ? "cc" : CMODE.v === "bordo" ? "cb" : "";
-  const ev = gevents.filter(e => e.d === d && !longEv(e) && okArea(e.acc) && !calHidden(calOfEvent(e)) && (e.me !== false || state.board === "tutto")).map(e => `<div class="ev g ${evCls(e)} ${e.me === false ? "ghost" : ""} ${e.dur <= 45 ? "sh" : ""} ${state.evDraft && state.evDraft.ref === gevents.indexOf(e) ? "editing" : ""}" data-gi="${gevents.indexOf(e)}" title="${esc(calName(calOfEvent(e)))}${e.me === false ? " · senza di te" : ""}" data-fam="${calFam(calOfEvent(e))}" style="top:${(e.s-START*60)/60*H + 1}px;height:${Math.max(EVMIN, e.dur/60*H-4)}px;z-index:${Math.round(e.s/15)};--c:${calCol(calOfEvent(e))}"><div class="n">${emo(e)}${esc(e.t)}</div>${Math.max(EVMIN, e.dur/60*H-2) >= EVMIN?`<div class="tm">${hhmm(e.s)}</div>`:""}</div>`).join("");
+  const ev = gevents.filter(e => e.d === d && !longEv(e) && okArea(e.acc) && !calHidden(calOfEvent(e)) && (e.me !== false || state.board === "tutto")).map(e => `<div class="ev g ${evCls(e)} ${evPast(e) ? "past" : ""} ${e.me === false ? "ghost" : ""} ${e.dur <= 45 ? "sh" : ""} ${state.evDraft && state.evDraft.ref === gevents.indexOf(e) ? "editing" : ""}" data-gi="${gevents.indexOf(e)}" title="${esc(calName(calOfEvent(e)))}${e.me === false ? " · senza di te" : ""}" data-fam="${calFam(calOfEvent(e))}" style="top:${(e.s-START*60)/60*H + 1}px;height:${Math.max(EVMIN, e.dur/60*H-4)}px;z-index:${Math.round(e.s/15)};--c:${calCol(calOfEvent(e))}"><div class="n">${emo(e)}${esc(e.t)}</div>${Math.max(EVMIN, e.dur/60*H-2) >= EVMIN?`<div class="tm">${hhmm(e.s)}</div>`:""}</div>`).join("");
   const kb = blocks.map((b,i) => [b,i]).filter(([b]) => b.d === d && okArea(areaOf(A(b.a))) && !calHidden(calOfAction(A(b.a)))).map(([b,i]) => {
     const a = A(b.a), h = Math.max(EVMIN, b.dur/60*H - 4), kc = CMODE.v === "aree" ? areaColor(areaOf(a)) : calCol(calOfAction(a));
     return `<div class="ev k ${b.dur <= 45 ? "sh" : ""} ${a.stato} ${isOff(a)?"off":""} ${state.sel===i?"sel":""} cc" draggable="true" data-b="${i}" title="${esc(calOfAction(a))}" data-fam="${calFam(calOfAction(a))}" style="top:${(b.s-START*60)/60*H + 1}px;height:${h}px;z-index:${Math.round(b.s/15)};--c:${kc}"><div class="n">${emo(a)}${esc(a.t)}</div>${h>=EVMIN?`<div class="tm">${hhmm(b.s)}–${hhmm(b.s+b.dur)}</div>`:""}</div>`;
@@ -4508,7 +4539,7 @@ function calMove(n){
 function timelineFor(d, H, opts={}){
   const i = baseIdx(d); if (i >= 0) return timeline(i, H, opts);
   const START = TL0, END = TL1;
-  const ev = genEvents(d).filter(e => !longEv(e) && okArea(e.acc) && !calHidden(calOfEvent(e))).map(e => `<div data-fam="${calFam(calOfEvent(e))}" class="ev g ${CMODE.v === "cal" ? "cc" : CMODE.v === "bordo" ? "cb" : ""}" style="top:${(e.s-START*60)/60*H}px;height:${e.dur/60*H-2}px;--c:${calCol(calOfEvent(e))}"><div class="n">${emo(e)}${esc(e.t)}</div>${Math.max(EVMIN, e.dur/60*H-2) >= EVMIN?`<div class="tm">${hhmm(e.s)}</div>`:""}</div>`).join("");
+  const ev = genEvents(d).filter(e => !longEv(e) && okArea(e.acc) && !calHidden(calOfEvent(e))).map(e => `<div data-fam="${calFam(calOfEvent(e))}" class="ev g ${CMODE.v === "cal" ? "cc" : CMODE.v === "bordo" ? "cb" : ""} ${evPast(e) ? "past" : ""}" style="top:${(e.s-START*60)/60*H}px;height:${e.dur/60*H-2}px;--c:${calCol(calOfEvent(e))}"><div class="n">${emo(e)}${esc(e.t)}</div>${Math.max(EVMIN, e.dur/60*H-2) >= EVMIN?`<div class="tm">${hhmm(e.s)}</div>`:""}</div>`).join("");
   const hrs = opts.labels ? Array.from({length:END-START},(_,k) => `<div class="hr" style="top:${k*H}px"><span>${hhmm((START+k)*60)}</span></div>`).join("") : "";
   const fut = FUT.filter(f => f.date === key(d)).map(f => { const a = A(f.a), c = calOfAction(a);
     return `<div class="ev k cc pianificata" data-fam="${calFam(c)}" style="top:${(f.s-START*60)/60*H + 1}px;height:${Math.max(EVMIN, f.dur/60*H-4)}px;--c:${calCol(c)}"><div class="n">${emo(a)}${esc(a.t)}</div><div class="tm">${hhmm(f.s)}–${hhmm(f.s+f.dur)}</div></div>`; }).join("");
@@ -4520,7 +4551,7 @@ const adFor = d => { const i = baseIdx(d);
   const src = i < 0 ? (g => [...g, ...gevents.filter(e => spanN(e) > 1 && covers(e, d) && !g.some(x => x.id && x.id === e.id))])(genEvents(d)) : [...gevents.filter(e => e.d === i || (spanN(e) > 1 && covers(e, d))), ...GEV.filter(e => spanN(e) > 1 && baseIdx(fromIso(e.date)) < 0 && covers(e, d))];
   return src.filter(e => longEv(e) && okArea(e.acc) && !calHidden(calOfEvent(e)) && (e.me !== false || state.board === "tutto")).sort(bySpan); };
 const giAttr = e => { const gi = gevents.indexOf(e); return gi >= 0 ? `data-gi="${gi}"` : ""; };
-const adChip = (e, d, cut = {}) => `<button class="adev ${cut.l ? "cl" : ""} ${cut.r ? "cr" : ""}" ${giAttr(e)} data-fam="${calFam(calOfEvent(e))}" style="--c:${calCol(calOfEvent(e))}" title="${esc(calOfEvent(e))}">${emo(e)}${!e.allDay && (!d || dayOf(e, d) === 1) ? `<em class="adt">${hhmm(e.s)}</em>` : ""}<span>${esc(e.t)}</span>${partLab(e, d)}</button>`;
+const adChip = (e, d, cut = {}) => `<button class="adev ${cut.l ? "cl" : ""} ${cut.r ? "cr" : ""} ${evPast(e) ? "past" : ""}" ${giAttr(e)} data-fam="${calFam(calOfEvent(e))}" style="--c:${calCol(calOfEvent(e))}" title="${esc(calOfEvent(e))}">${emo(e)}${!e.allDay && (!d || dayOf(e, d) === 1) ? `<em class="adt">${hhmm(e.s)}</em>` : ""}<span>${esc(e.t)}</span>${partLab(e, d)}</button>`;
 /* più giorni insieme (settimana, 3 giorni): un evento di più giorni è una barra sola sopra i giorni che copre; gli altri sotto, giorno per giorno */
 const adRow = (days, cols, lab = true) => {
   const per = days.map(d => adFor(d)); if (!per.some(l => l.length)) return "";
@@ -4530,7 +4561,7 @@ const adRow = (days, cols, lab = true) => {
     const n = dayOf(e, days[k]), b = Math.min(days.length - 1, k + spanN(e) - n); bars.push({e, a: k, b, l: n > 1, r: k + spanN(e) - n > b}); } }));
   bars.forEach(x => { let L = lanes.findIndex(end => end < x.a); if (L < 0) { L = lanes.length; lanes.push(-1); } lanes[L] = x.b; x.L = L; });
   const R = lanes.length;
-  return `<div class="wkad sp" style="grid-template-columns:${cols}">${lab ? `<div style="grid-row:1/${R + 2}"></div>` : ""}${days.map((d, k) => `<i class="adsep ${sameD(d, TD) ? "on" : ""} ${isWE(d) ? "we" : ""}" style="grid-row:1/${R + 2};grid-column:${k + o}"></i>`).join("")}${bars.map(x => `<div class="adc" style="grid-row:${x.L + 1};grid-column:${x.a + o}/${x.b + o + 1}">${adChip(x.e, null, x)}</div>`).join("")}${per.map((l, k) => `<div class="adc" style="grid-row:${R + 1};grid-column:${k + o}">${l.filter(e => spanN(e) < 2).map(e => adChip(e)).join("")}</div>`).join("")}</div>`; };
+  return `<div class="wkad sp" style="grid-template-columns:${cols}">${lab ? `<div style="grid-row:1/${R + 2}"></div>` : ""}${days.map((d, k) => `<i class="adsep ${sameD(d, TD) ? "on" : ""} ${isWE(d) ? "we" : ""}" style="grid-row:1/${R + 2};grid-column:${k + o}"></i>`).join("")}${bars.map(x => `<div class="adc mul" style="grid-row:${x.L + 1};grid-column:${x.a + o}/${x.b + o + 1}">${adChip(x.e, null, x)}</div>`).join("")}${per.map((l, k) => `<div class="adc" style="grid-row:${R + 1};grid-column:${k + o}">${l.filter(e => spanN(e) < 2).map(e => adChip(e)).join("")}</div>`).join("")}</div>`; };
 /* linea dell'ora come Notion Calendar (prova ?ora=notion): tenue su tutta la settimana, piena sul giorno di oggi, l'ora in una pillola a sinistra */
 const nowWk = (days, H, k) => NOWL.v !== "notion" || !days.some(d => sameD(d, TD)) || NOW_MIN < TL0 * 60 || NOW_MIN > TL1 * 60 ? ""
   : k === "p" ? `<span class="nowp" style="top:${(NOW_MIN - TL0 * 60) / 60 * H}px">${hhmm(NOW_MIN)}</span>` : `<div class="nowall" style="top:${8 + (NOW_MIN - TL0 * 60) / 60 * H}px"></div>`;
@@ -6024,7 +6055,7 @@ function renderSettings(){
   const row = (l, d, ctl) => `<div class="srow"><span><b>${l}</b>${d ? `<small>${d}</small>` : ""}</span><div class="sctl">${ctl}</div></div>`;
   const sel = (id, opts, v) => `<select class="fi" id="${id}">${opts.map(o => { const [k, l] = Array.isArray(o) ? o : [o, o]; return `<option value="${k}" ${String(k) === String(v) ? "selected" : ""}>${l}</option>`; }).join("")}</select>`;
   const fine = addD(new Date(SETS.inizio + "T12:00"), SETS.durata * 7 - 1);
-  const general = `<div class="sgh">Generale</div><div class="sgrp">${tog("st-snd", K.conSuoni, "Suoni", "Un suono per evento: tic, rintocco, soffio")}</div>`;
+  const general = `<div class="sgh">Generale</div><div class="sgrp">${row("Tema", TEMA.v === "sistema" ? "Come il sistema: chiaro di giorno, scuro di sera se lo fa anche lui" : "", `<div class="pills stema">${[["chiaro", "Chiaro"], ["scuro", "Scuro"], ["sistema", "Sistema"]].map(([k, l]) => `<button data-tema="${k}" class="${TEMA.v === k ? "on" : ""}">${l}</button>`).join("")}</div>`)}${tog("st-snd", K.conSuoni, "Suoni", "Un suono per evento: tic, rintocco, soffio")}</div>`;
   const obi = `${general}
     <div class="sgh">Stagione</div><div class="sgrp">
       ${row("Nome", "", `<input class="fi" id="st-sn" value="${esc(SEASON.nome)}" autocomplete="off">`)}
@@ -6096,6 +6127,8 @@ function renderSettings(){
     [["nt-bgt", "buongiorno", "t"], ["nt-rpt", "ripianifica", "t"], ["nt-rvt", "revisione", "t"], ["nt-sda", "silenzio", "da"], ["nt-sa", "silenzio", "a"]].forEach(([id, k, f]) => nv(id, v => { if (v) NOT[k] = {...NOT[k], [f]: v}; }));
     ck("nt-sp", v => { NOT.silenzio = {...NOT.silenzio, persone: v}; pushPrefs(); saveSoon(); });
   }
+  $$("#main [data-tema]").forEach(b => b.onclick = () => { if (TEMA.v === b.dataset.tema) return; TEMA.v = b.dataset.tema; try { localStorage.setItem("kairos-tema", TEMA.v); } catch (e) {}
+    K.suono.premi(); state.light = temaLight(); renderBar(); render(true); });
   const sn = $("#st-snd"); if (sn) sn.onchange = () => { K.suoni(sn.checked); const bx = $("#suoni"); if (bx) bx.checked = sn.checked; };
   const on = (id, fn, ev = "change") => { const el = $("#" + id); if (el) el.addEventListener(ev, () => fn(el.value)); };
   const fmt = d => `${d.getDate()} ${MS3[d.getMonth()]}`;
