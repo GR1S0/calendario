@@ -1692,6 +1692,9 @@ body.nowl :is(.dayv,.pday) .tl .now::before{left:0;top:-4px;width:2px;height:10p
 .wk.p3 .wkb .nowall{left:36px}
 .wk.p3 .wkb .nowp{right:1px;padding:3px 3px;font-size:10px}
 /* Anno sul telefono: il numero dell'anno in mezzo, quando dopo dicembre si continua */
+.ygrid.yinf{overflow-anchor:none}
+.yg span.fu{background:color-mix(in srgb,var(--acc) 8%,transparent)}
+.yleg i.fu{background:color-mix(in srgb,var(--acc) 8%,transparent);margin-left:10px}
 .ygrid .yhd{grid-column:1/-1;font-size:22px;font-weight:600;padding:18px 8px 2px;font-family:var(--fd,var(--fui,"K Object")),system-ui,sans-serif}
 /* pagina Impostazioni */
 #main.sbk{box-shadow:-14px 0 30px rgba(10,10,14,.35);will-change:transform}   /* mentre la trascini verso destra */
@@ -3772,9 +3775,12 @@ let actions = KD.azioni;
 let blocks = [];
 const FUT = [];
 KD.blocchi.forEach(b => { const d = fromIso(b.date), i = baseIdx(d), {date, ...r} = b; if (i >= 0) blocks.push({...r, d: i}); else FUT.push({...r, date: key(d)}); });
-/* gli impegni di Google (GEV: tutti quelli letti, per data; gevents: quelli di questa settimana, con d) */
+/* gli impegni di Google (GEV: tutti quelli letti, per data; gevents: gli stessi, con d = giorni da lunedì di questa settimana).
+   6 dicembre 2026: prima gevents teneva solo questa settimana, e gli eventi degli altri giorni (la settimana dopo, che di domenica
+   si vede già) non si aprivano al clic. Ora d può essere negativo o oltre 6: le viste di questa settimana filtrano comunque per d 0..6 */
 const GEV = (KGC.eventi || []).map(e => ({...e}));
-let gevents = GEV.filter(e => baseIdx(fromIso(e.date)) >= 0).map(e => ({...e, d: baseIdx(fromIso(e.date))}));
+const dOff = d => Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - WEEK0) / 864e5);
+let gevents = GEV.map(e => ({...e, d: dOff(fromIso(e.date))}));
 /* ore fatte questo mese sui progetti di un cliente */
 const clientMonth = c => allBlocks().reduce((sum, b) => { const a = A(b.a), d = fromKey(b.date), m = a && a.ms && M(a.ms); return sum + (m && m.cliente === c.id && a.stato === "fatta" && d.getMonth() === TD.getMonth() && d.getFullYear() === TD.getFullYear() ? b.dur : 0); }, 0) / 60;
 const allBlocks = () => [...blocks.map(b => ({...b, date: key(addD(WEEK0, b.d))})), ...FUT];
@@ -3913,13 +3919,13 @@ const dayOf = (e, d) => Math.round((new Date(d.getFullYear(), d.getMonth(), d.ge
 const covers = (e, d) => { const n = dayOf(e, d); return n >= 1 && n <= spanN(e); };
 const partLab = (e, d) => spanN(e) > 1 && d ? `<em class="adn">${dayOf(e, d)} di ${spanN(e)}</em>` : "";
 const bySpan = (x, y) => spanN(y) - spanN(x) || evStart(x) - evStart(y);   // nello stesso giorno, prima quelli di più giorni
-function genEvents(d){ const k = iso(d); return GEV.filter(e => e.date === k || (spanN(e) > 1 && covers(e, d))); }
+function genEvents(d){ const k = dOff(d); return gevents.filter(e => e.d === k || (spanN(e) > 1 && covers(e, d))); }
 function itemsOn(d){
   const i = baseIdx(d);
-  if (i < 0) return [...genEvents(d).filter(e => okArea(e.acc) && !calHidden(calOfEvent(e)) && (e.me !== false || state.board === "tutto")).map(e => ({...e, g:true, c:calCol(calOfEvent(e)), ad:longEv(e), ev:e, n:dayOf(e, d), of:spanN(e)})),
+  if (i < 0) return [...genEvents(d).filter(e => okArea(e.acc) && !calHidden(calOfEvent(e)) && (e.me !== false || state.board === "tutto")).map(e => ({...e, g:true, c:calCol(calOfEvent(e)), ad:longEv(e), ev:e, gi:gevents.indexOf(e), n:dayOf(e, d), of:spanN(e)})),
     ...FUT.filter(f => f.date === key(d) && A(f.a) && okArea(areaOf(A(f.a)))).map(f => ({s:f.s, dur:f.dur, t:A(f.a).t, g:false, area:areaOf(A(f.a)), stato:A(f.a).stato, c:calCol(calOfAction(A(f.a)))}))].sort((x, y) => x.s - y.s);
-  return [...gevents.filter(e => e.d === i && !longEv(e) && okArea(e.acc)).map(e => ({s:e.s, dur:e.dur, t:e.t, g:true, acc:e.acc, c:calCol(calOfEvent(e)), ad:false})),
-    ...adFor(d).map(e => ({s:0, dur:0, t:e.t, g:true, acc:e.acc, c:calCol(calOfEvent(e)), ad:true, ev:e, n:dayOf(e, d), of:spanN(e)})),
+  return [...gevents.filter(e => e.d === i && !longEv(e) && okArea(e.acc)).map(e => ({s:e.s, dur:e.dur, t:e.t, g:true, acc:e.acc, c:calCol(calOfEvent(e)), ad:false, gi:gevents.indexOf(e)})),
+    ...adFor(d).map(e => ({s:0, dur:0, t:e.t, g:true, acc:e.acc, c:calCol(calOfEvent(e)), ad:true, ev:e, gi:gevents.indexOf(e), n:dayOf(e, d), of:spanN(e)})),
     ...blocks.filter(b => b.d === i && A(b.a) && okArea(areaOf(A(b.a)))).map(b => ({s:b.s, dur:b.dur, t:A(b.a).t, g:false, area:areaOf(A(b.a)), stato:A(b.a).stato, c:calCol(calOfAction(A(b.a)))}))].sort((x, y) => x.s - y.s);
 }
 const syncDay = () => { const i = baseIdx(state.anchor); if (i >= 0) state.day = i; };
@@ -4501,7 +4507,7 @@ function calTitle(){
   if (v === "mese") return capM(a, true);   // l'anno solo se non è quello in corso
   return `${a.getFullYear()}`;
 }
-const CVORD = ["programma","giorno","settimana","mese","anno"];
+const CVORD = ["giorno","settimana","mese","anno"];   // 6 dicembre 2026: tolta la vista Programma
 /* telefono (3 dicembre 2026): ogni vista ha la sua icona, e il pulsante della vista mostra quella in uso */
 const CVLAB = {programma:"Programma", giorno:"Giorno", settimana:"3 giorni", mese:"Mese", anno:"Anno"};
 const CVIC = (k, px = 20) => sv({   // come quelle di Google Calendar (3 dicembre 2026)
@@ -4588,7 +4594,7 @@ function calMove(n){
 function timelineFor(d, H, opts={}){
   const i = baseIdx(d); if (i >= 0) return timeline(i, H, opts);
   const START = TL0, END = TL1;
-  const ev = genEvents(d).filter(e => !longEv(e) && okArea(e.acc) && !calHidden(calOfEvent(e))).map(e => `<div data-fam="${calFam(calOfEvent(e))}" class="ev g ${CMODE.v === "cal" ? "cc" : CMODE.v === "bordo" ? "cb" : ""} ${evPast(e) ? "past" : ""}" style="top:${(e.s-START*60)/60*H}px;height:${e.dur/60*H-2}px;--c:${calCol(calOfEvent(e))}"><div class="n">${emo(e)}${esc(e.t)}</div>${Math.max(EVMIN, e.dur/60*H-2) >= EVMIN?`<div class="tm">${hhmm(e.s)}</div>`:""}</div>`).join("");
+  const ev = genEvents(d).filter(e => !longEv(e) && okArea(e.acc) && !calHidden(calOfEvent(e))).map(e => `<div data-fam="${calFam(calOfEvent(e))}" ${giAttr(e)} class="ev g ${CMODE.v === "cal" ? "cc" : CMODE.v === "bordo" ? "cb" : ""} ${evPast(e) ? "past" : ""} ${state.evDraft && state.evDraft.ref === gevents.indexOf(e) ? "editing" : ""}" style="top:${(e.s-START*60)/60*H}px;height:${e.dur/60*H-2}px;--c:${calCol(calOfEvent(e))}"><div class="n">${emo(e)}${esc(e.t)}</div>${Math.max(EVMIN, e.dur/60*H-2) >= EVMIN?`<div class="tm">${hhmm(e.s)}</div>`:""}</div>`).join("");
   const hrs = opts.labels ? Array.from({length:END-START},(_,k) => `<div class="hr" style="top:${k*H}px"><span>${hhmm((START+k)*60)}</span></div>`).join("") : "";
   const fut = FUT.filter(f => f.date === key(d)).map(f => { const a = A(f.a), c = calOfAction(a);
     return `<div class="ev k cc pianificata" data-fam="${calFam(c)}" style="top:${(f.s-START*60)/60*H + 1}px;height:${Math.max(EVMIN, f.dur/60*H-4)}px;--c:${calCol(c)}"><div class="n">${emo(a)}${esc(a.t)}</div><div class="tm">${hhmm(f.s)}–${hhmm(f.s+f.dur)}</div></div>`; }).join("");
@@ -4597,7 +4603,7 @@ function timelineFor(d, H, opts={}){
 /* la riga "tutto il giorno": compleanni e scadenze, sopra le ore (2 dicembre 2026) */
 const adFor = d => { const i = baseIdx(d);
   // questa settimana: i suoi eventi, più quelli di più giorni cominciati prima e che arrivano fin qui
-  const src = i < 0 ? (g => [...g, ...gevents.filter(e => spanN(e) > 1 && covers(e, d) && !g.some(x => x.id && x.id === e.id))])(genEvents(d)) : [...gevents.filter(e => e.d === i || (spanN(e) > 1 && covers(e, d))), ...GEV.filter(e => spanN(e) > 1 && baseIdx(fromIso(e.date)) < 0 && covers(e, d))];
+  const src = i < 0 ? (g => [...g, ...gevents.filter(e => spanN(e) > 1 && covers(e, d) && !g.includes(e) && !g.some(x => x.id && x.id === e.id))])(genEvents(d)) : [...gevents.filter(e => e.d === i || (spanN(e) > 1 && covers(e, d))), ...GEV.filter(e => spanN(e) > 1 && baseIdx(fromIso(e.date)) < 0 && covers(e, d))];
   return src.filter(e => longEv(e) && okArea(e.acc) && !calHidden(calOfEvent(e)) && (e.me !== false || state.board === "tutto")).sort(bySpan); };
 const giAttr = e => { const gi = gevents.indexOf(e); return gi >= 0 ? `data-gi="${gi}"` : ""; };
 const adChip = (e, d, cut = {}) => `<button class="adev ${cut.l ? "cl" : ""} ${cut.r ? "cr" : ""} ${evPast(e) ? "past" : ""}" ${giAttr(e)} data-fam="${calFam(calOfEvent(e))}" style="--c:${calCol(calOfEvent(e))}" title="${esc(calOfEvent(e))}">${emo(e)}${!e.allDay && (!d || dayOf(e, d) === 1) ? `<em class="adt">${hhmm(e.s)}</em>` : ""}<span>${esc(e.t)}</span>${partLab(e, d)}</button>`;
@@ -4655,7 +4661,7 @@ function calMonth(){
         const ad = it.filter(x => x.ad), tm = it.filter(x => !x.ad), shown = tm.slice(0, Math.max(0, 4 - ad.length)), past = d < TD && !sameD(d, TD);
         return `<button class="mc ${out?"out":""} ${sameD(d,TD)?"today":""} ${isWE(d)?"we":""} ${past?"past":""}" data-cd="${key(d)}"><span class="dn">${d.getDate()}</span>${ad.map(x => madOf(x, i)).join("")}${shown.map(x => { const kd = x.g ? "" : x.stato === "fatta" ? "f" : x.stato === "da_ripianificare" ? "r" : "k";
           return `<span class="mln ${kd}" style="--c:${x.c || areaColor(x.g?x.acc:x.area)}"><i></i><em>${hhs(x.s)}</em><span>${esc(x.t)}</span></span>`; }).join("")}${tm.length > shown.length ? `<span class="mmo">altri ${tm.length - shown.length}</span>` : ""}</button>`; }
-      return `<button class="mc ${out?"out":""} ${sameD(d,TD)?"today":""} ${isWE(d)?"we":""}" data-cd="${key(d)}"><span class="dn">${d.getDate()}</span>${it.slice(0,3).map(x => `<span class="mi ${x.g?"g":"k "+x.stato}" style="--c:${x.c || areaColor(x.g?x.acc:x.area)}">${x.ad ? "" : `<small>${hhmm(x.s)}</small>`}${esc(x.t)}</span>`).join("")}${it.length>3?`<span class="mi more">+${it.length-3}</span>`:""}</button>`; }).join("")}</div>`;
+      return `<button class="mc ${out?"out":""} ${sameD(d,TD)?"today":""} ${isWE(d)?"we":""}" data-cd="${key(d)}"><span class="dn">${d.getDate()}</span>${it.slice(0,3).map(x => `<span class="mi ${x.g?"g":"k "+x.stato}" ${x.g && x.gi >= 0 ? `data-gi="${x.gi}"` : ""} style="--c:${x.c || areaColor(x.g?x.acc:x.area)}">${x.ad ? "" : `<small>${hhmm(x.s)}</small>`}${esc(x.t)}</span>`).join("")}${it.length>3?`<span class="mi more">+${it.length-3}</span>`:""}</button>`; }).join("")}</div>`;
   }
   return `<div class="mgrid ${wkn ? "mwk" : ""}"><div class="mhead">${wkn ? `<div class="mwn">Sett.</div>` : ""}${GG.map(g => `<div>${g}</div>`).join("")}</div><div class="mrows">${rows}</div></div>`;
 }
@@ -4666,25 +4672,19 @@ const yearMonths = y => Array.from({length:12}, (_,mo) => {
     const start = monday(new Date(y, mo, 1)), lastMon = monday(new Date(y, mo+1, 0)); let cells = "";
     for (let w = start; w <= lastMon; w = addD(w, 7)) {
       for (let i = 0; i < 7; i++) { const d = addD(w, i), out = d.getMonth() !== mo;
-        cells += `<span class="${out?"out":""} ${!out&&inSeason(d)?"ss":""} ${!out&&sameD(d,TD)?"td":""}">${d.getDate()}</span>`; }
+        cells += `<span class="${out?"out":""} ${!out&&inSeason(d)?"ss":!out&&d>TD?"fu":""} ${!out&&sameD(d,TD)?"td":""}">${d.getDate()}</span>`; }
     }
     return `<button class="ym ${y===TD.getFullYear()&&mo===TD.getMonth()?"cur":""}" data-cm="${y}-${mo}"><b>${MESI[mo]}</b><div class="yg">${"LMMGVSD".split("").map(c => `<i>${c}</i>`).join("")}${cells}</div></button>`;
   }).join("");
+const YLEG = () => `<div class="yleg"><i></i>${SEASON.nome}: ${SEASON.da} → ${SEASON.a}${S1.getFullYear() !== TD.getFullYear() ? " " + S1.getFullYear() : ""}<i class="fu"></i>i giorni che arrivano</div>`;
 const yearBlock = (y, head) => `${head ? `<div class="yhd">${y}</div>` : ""}${yearMonths(y)}`;
 function calYear(){
   const y = state.anchor.getFullYear();
-  if (phoneMQ.matches) { if (state.yrFor !== y) { state.yrFor = y; state.yrTo = y + 1; state.yrY = null; }
-    let html = ""; for (let k = y; k <= state.yrTo; k++) html += yearBlock(k, k > y);
-    return `<div class="yleg"><i></i>${SEASON.nome}: ${SEASON.da} → ${SEASON.a}${S1.getFullYear() !== TD.getFullYear() ? " " + S1.getFullYear() : ""}</div><div class="ygrid yinf">${html}</div>`; }
-  const months = Array.from({length:12}, (_,mo) => {
-    const start = monday(new Date(y, mo, 1)), lastMon = monday(new Date(y, mo+1, 0)); let cells = "";
-    for (let w = start; w <= lastMon; w = addD(w, 7)) {
-      for (let i = 0; i < 7; i++) { const d = addD(w, i), out = d.getMonth() !== mo;
-        cells += `<span class="${out?"out":""} ${!out&&inSeason(d)?"ss":""} ${!out&&sameD(d,TD)?"td":""}">${d.getDate()}</span>`; }
-    }
-    return `<button class="ym ${y===TD.getFullYear()&&mo===TD.getMonth()?"cur":""}" data-cm="${y}-${mo}"><b>${MESI[mo]}</b><div class="yg">${"LMMGVSD".split("").map(c => `<i>${c}</i>`).join("")}${cells}</div></button>`;
-  }).join("");
-  return `<div class="yleg"><i></i>${SEASON.nome}: ${SEASON.da} → ${SEASON.a}${S1.getFullYear() !== TD.getFullYear() ? " " + S1.getFullYear() : ""}</div><div class="ygrid">${months}</div>`;
+  if (phoneMQ.matches) { if (state.yrFor !== y) { state.yrFor = y; state.yrFrom = y; state.yrTo = y + 1; state.yrY = null; }
+    let html = ""; for (let k = state.yrFrom; k <= state.yrTo; k++) html += yearBlock(k, k > state.yrFrom);
+    return `${YLEG()}<div class="ygrid yinf">${html}</div>`; }
+  const months = yearMonths(y);
+  return `${YLEG()}<div class="ygrid">${months}</div>`;
 }
 /* il mese in breve: le frecce cambiano mese solo lì dentro; un giorno porta il calendario a quel giorno, il numero della settimana apre la settimana */
 function bindMini(){
@@ -4702,6 +4702,7 @@ function bindMini1(w){ const pop = w.querySelector(".mmpop");
 }
 function renderCalFace(){
   if (baseIdx(state.anchor) >= 0) state.anchor = addD(WEEK0, state.day);
+  if (!CVORD.includes(state.calView)) state.calView = phoneMQ.matches ? "giorno" : "settimana";
   const v = state.calView, a = state.anchor, ph = phoneMQ.matches, wa = v === "settimana" && sunHome(a) ? addD(a, 1) : a, sw = seasonWeek(wa);   // di domenica, il numero della settimana che arriva
   const chip = !ph && (v === "giorno" || v === "settimana") ? hmeta(`Settimana ${isoWeek(wa)}`, sw ? `${sw} di ${SN} della stagione` : "fuori stagione") : "";
   const body = v === "programma" ? calSchedule() : v === "mese" ? calMonth() : v === "anno" ? calYear() : ph ? (v === "settimana" ? calPhone3() : calPhoneDay()) : v === "settimana" ? calWeekBody() : calDayBody();
@@ -4833,12 +4834,14 @@ function renderCalFace(){
   $$("[data-cw]").forEach(b => b.onclick = () => { state.anchor = fromKey(b.dataset.cw); state.calView = "settimana"; syncDay(); render(); });
   { const yg = $(".ygrid.yinf"); if (yg) {
     const topOf = el => el.getBoundingClientRect().top - yg.getBoundingClientRect().top + yg.scrollTop;
-    if (state.yrJump || state.yrY == null) { state.yrJump = false; const cur = state.yrFor === TD.getFullYear() && yg.querySelector(".ym.cur");
-      yg.scrollTop = cur ? Math.max(0, topOf(cur) - 6) : 0; } else yg.scrollTop = state.yrY;
+    if (state.yrJump || state.yrY == null) { state.yrJump = false; const cur = state.yrFor === TD.getFullYear() && yg.querySelector(".ym.cur"),
+        jan = yg.querySelector(`[data-cm="${state.yrFor}-0"]`); yg.scrollTop = cur ? Math.max(0, topOf(cur) - 6) : jan ? Math.max(0, topOf(jan) - 6) : 0; } else yg.scrollTop = state.yrY;
     const h1 = $(".capp .top h1");
     const head = () => { const top = [...yg.querySelectorAll(".ym")].find(m => topOf(m) + m.offsetHeight > yg.scrollTop + 8); if (top && h1) h1.textContent = top.dataset.cm.split("-")[0]; };
     const bindYm = () => yg.querySelectorAll("[data-cm]").forEach(b => b.onclick = () => { const [yy, mm] = b.dataset.cm.split("-").map(Number); state.anchor = new Date(yy, mm, 1); state.calView = "mese"; render(); });
-    const more = () => { if (yg.scrollTop + yg.clientHeight > yg.scrollHeight - 700) { state.yrTo++; yg.insertAdjacentHTML("beforeend", yearBlock(state.yrTo, true)); bindYm(); } };
+    const more = () => { if (yg.scrollTop + yg.clientHeight > yg.scrollHeight - 700) { state.yrTo++; yg.insertAdjacentHTML("beforeend", yearBlock(state.yrTo, true)); bindYm(); }
+      if (yg.scrollTop < 700) { const h0 = yg.scrollHeight, st = yg.scrollTop; state.yrFrom--;   // l'anno prima, sopra: la vista resta dov'era
+        yg.insertAdjacentHTML("afterbegin", `${yearMonths(state.yrFrom)}<div class="yhd">${state.yrFrom + 1}</div>`); bindYm(); yg.scrollTop = st + (yg.scrollHeight - h0); state.yrY = yg.scrollTop; } };
     head(); more(); yg.onscroll = () => { state.yrY = yg.scrollTop; head(); more(); }; } }
   $$("[data-cm]").forEach(b => b.onclick = () => { const [yy, mm] = b.dataset.cm.split("-").map(Number); state.anchor = new Date(yy, mm, 1); state.calView = "mese"; render(); });
   if (state.sel != null) renderSel();
@@ -5012,7 +5015,7 @@ function bindCreate(){
       if (d !== d0 || s1 !== s0) { dr.d = d; dr.s = s1; render(); } };
     addEventListener("pointermove", mv); addEventListener("pointerup", up); addEventListener("pointercancel", up); };
   // un evento di Google si apre nella stessa scheda
-  $$(".capp .ev.g[data-gi], .capp .adev[data-gi], .capp .sev[data-gi]").forEach(el => el.onclick = e => { e.stopPropagation(); const i = +el.dataset.gi, x = gevents[i];
+  $$(".capp .ev.g[data-gi], .capp .adev[data-gi], .capp .sev[data-gi], .capp .mi[data-gi]").forEach(el => el.onclick = e => { e.stopPropagation(); const i = +el.dataset.gi, x = gevents[i];
     state.sel = null; state.evDraft = {...newDraft(x.d, x.s, x.dur), ...JSON.parse(JSON.stringify(x)), cal: calOfEvent(x), ref: i}; state.exScroll = 0; state.evFocus = false; state.evAnim = true; render(); });
 }
 /* 5 dicembre 2026: uscire da una scheda con modifiche non salvate chiede prima conferma, nel piede della scheda */
@@ -5024,7 +5027,7 @@ function evClose(){ const dr = state.evDraft; if (!dr) return true;
   state.evDraft = null; state.emoFor = null; state.exScroll = 0; render(); return true; }
 function renderEvEditor(){
   const dr = state.evDraft, cm = $(".capp > .cmain"); if (!cm) return;
-  const day = addD(WEEK0, dr.d), gw = GIORNI[dr.d], nth = day.getDate();
+  const day = addD(WEEK0, dr.d), gw = GIORNI[(day.getDay() + 6) % 7], nth = day.getDate();
   const seg = (k, opts) => `<span class="eseg">${opts.map(([v, l]) => `<button data-es="${k}:${v}" class="${dr[k] === v ? "on" : ""}">${l}</button>`).join("")}</span>`;
   const ini = n => n.split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase();
   const fam = calFam(dr.cal), shown = (dr.emoji || autoEmo(dr.t) || "").trim(); dr.links = dr.links || []; if (dr._o == null) dr._o = evDsig(dr);
@@ -5039,7 +5042,7 @@ function renderEvEditor(){
   const CHV = `<span class="chv">${sv('<path d="M6 9.5l6 6 6-6"/>', 12)}</span>`;
   const xm = (k, cls, label, items, up) => `<div class="xm ${state.exMenu === k ? "open" : ""} ${up || ""}"><button class="xb ${cls}" data-xm="${k}">${label}${CHV}</button><div class="xl" role="menu">${items}</div></div>`;
   /* 5 dicembre 2026: i giorni si scelgono col mese in breve della barra dei calendari, nel colore del calendario dell'evento:
-     inizio e fine pieni, i giorni in mezzo in una fascia. L'inizio resta dentro la settimana aperta */
+     inizio e fine pieni, i giorni in mezzo in una fascia. L'inizio può essere qualsiasi giorno */
   const dpW = state.exMenu && state.exMenu.startsWith("dp:") ? state.exMenu.slice(3) : null;
   const dpM = state.dpM || new Date((dpW === "e" ? endDay : day).getFullYear(), (dpW === "e" ? endDay : day).getMonth(), 1);
   const DPK = () => { const y = dpM.getFullYear(), mo = dpM.getMonth(), st = monday(new Date(y, mo, 1)), wEnd = addD(WEEK0, 6);
@@ -5142,7 +5145,7 @@ function renderEvEditor(){
   $$("#evx [data-dp]").forEach(b => b.onclick = e => { e.stopPropagation(); const k = "dp:" + b.dataset.dp; state.dpM = null; state.exMenu = state.exMenu === k ? null : k; render(); });
   $$("#evx [data-dpn]").forEach(b => b.onclick = e => { e.stopPropagation(); state.dpM = new Date(dpM.getFullYear(), dpM.getMonth() + +b.dataset.dpn, 1); render(); });
   $$("#evx [data-dpd]").forEach(b => b.onclick = e => { e.stopPropagation(); const x = fromKey(b.dataset.dpd);
-    if (dpW === "s") dr.d = Math.max(0, Math.min(6, Math.round((x - WEEK0) / 864e5)));
+    if (dpW === "s") dr.d = Math.round((x - WEEK0) / 864e5);   // 6 dicembre 2026: anche fuori da questa settimana
     else { const n = Math.max(1, Math.round((x - day) / 864e5) + 1); if (dr.allDay) dr.days = n; else dr.dur = Math.max(15, (n - 1) * 1440 + endT - dr.s); }
     state.exMenu = null; state.dpM = null; render(); });
   // i menu: valori scritti che si aprono al clic
@@ -6704,7 +6707,8 @@ async function gsync(){
     }
     while (GDEL.length) { const [cal, id] = GDEL[0]; if (cal) await KG.remove(cal, id).catch(e => { if (e.code === "offline" || e.code === "login") throw e; });
       GDEL.shift(); gKnown.delete(id); for (let i = GEV.length - 1; i >= 0; i--) if (GEV[i].id === id || GEV[i].series === id) GEV.splice(i, 1); }
-    gevents.filter(e => e.id).forEach(e => { const i = GEV.findIndex(x => x.id === e.id), x = {...e, date: iso(addD(WEEK0, e.d))}; delete x.d; if (i >= 0) GEV[i] = x; else GEV.push(x); });
+    { const at = new Map(GEV.map((x, i) => [x.id, i]));
+      gevents.filter(e => e.id).forEach(e => { const i = at.get(e.id), x = {...e, date: iso(addD(WEEK0, e.d))}; delete x.d; if (i != null) GEV[i] = x; else { at.set(e.id, GEV.length); GEV.push(x); } }); }
     KS.set("gcal", {...KGC, eventi: GEV});
   } catch (e) {
     if (e.code === "login") state.gLogin = true;
@@ -6769,7 +6773,7 @@ async function gread(){
 function applyGoogle(){
   GEV.length = 0; GEV.push(...KGC.eventi);
   const open = state.evDraft;
-  gevents = GEV.filter(e => baseIdx(fromIso(e.date)) >= 0).map(e => ({...e, d: baseIdx(fromIso(e.date)), gsig: evSig(e, fromIso(e.date))}));
+  gevents = GEV.map(e => ({...e, d: dOff(fromIso(e.date)), gsig: evSig(e, fromIso(e.date))}));
   gKnown.clear(); gevents.forEach(e => gKnown.set(e.id, e.calId));
   if (open && open.ref != null) state.evDraft = null;
   render();
