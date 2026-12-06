@@ -431,6 +431,15 @@ button.mwn:hover{color:var(--ink);background:var(--col)}
 .mhead .mwn{padding:0 0 6px;font-size:10px}
 .mwn.cur{color:var(--acc);font-weight:600}
 .wkb .ev{left:3px;right:4px}
+/* 6 dicembre 2026, Calendario come Notion Calendar: le righe di ore e giorni più tenui; ogni evento parte dalla riga sinistra
+   del suo giorno e lascia libero un margine a destra (--egap), anche quelli di tutto il giorno. Quelli di più giorni vanno avanti
+   fino al loro ultimo giorno: si capisce che durano di più senza bisogno della punta */
+.capp{--egap:clamp(6px,.9vw,12px)}
+.capp :is(.wkh,.wkb,.wkad,.dayv){--line:#232328}
+body.oldc .capp :is(.wkh,.wkb,.wkad,.dayv){--line:#19191C}
+body.light .capp :is(.wkh,.wkb,.wkad,.dayv){--line:#EDEDF1}
+.capp .wkb .ev{left:0;right:var(--egap)}
+.capp .wkad .adc{padding:0 var(--egap) 0 1px}
 .pday{display:none}
 .selbar{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--hover);border-radius:14px;padding:10px 10px 10px 16px;box-shadow:0 18px 40px rgba(0,0,0,.55);z-index:20;width:min(520px,calc(100% - 28px))}
 .selbar .x{flex:1;min-width:0}
@@ -1444,11 +1453,7 @@ body[data-sfo=centro] .csb .crow .ci{opacity:.8} body[data-sfo=centro] .csb .cro
   .wkad.sp{padding:3px 0;row-gap:2px} .wkad.sp .adsep{margin:-3px 0}
   .wkad .adev{height:22px;font-size:11.5px;border-radius:6px}
 }
-/* 5 dicembre 2026: un evento di più giorni che continua nella settimana prima o dopo finisce a punta da quel lato, come in Google Calendar */
-.adev.cl,.adev.cr{--pt:9px;border-radius:6px}
-.adev.cr{clip-path:polygon(0 0,calc(100% - var(--pt)) 0,100% 50%,calc(100% - var(--pt)) 100%,0 100%);padding-right:calc(var(--pt) + 6px);border-top-right-radius:0;border-bottom-right-radius:0}
-.adev.cl{clip-path:polygon(var(--pt) 0,100% 0,100% 100%,var(--pt) 100%,0 50%);padding-left:calc(var(--pt) + 6px);box-shadow:none;border-top-left-radius:0;border-bottom-left-radius:0}
-.adev.cl.cr{clip-path:polygon(var(--pt) 0,calc(100% - var(--pt)) 0,100% 50%,calc(100% - var(--pt)) 100%,var(--pt) 100%,0 50%)}
+/* 6 dicembre 2026: niente più punta per gli eventi che continuano nella settimana prima o dopo (le classi cl e cr restano, senza effetto) */
 .adn{flex:none;margin-left:auto;padding-left:8px;font-style:normal;font-weight:500;font-size:.88em;color:color-mix(in srgb,var(--ink) 62%,transparent);font-variant-numeric:tabular-nums}
 .sev b .adn{margin-left:7px;padding-left:0}
 /* Piano: la colonna su cui ti fermi accende il bordo; le righe si vedono al passaggio anche sul blu */
