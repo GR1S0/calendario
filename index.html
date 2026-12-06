@@ -1673,6 +1673,31 @@ body[data-azi=bordo] .az .rw:hover .aico,body[data-azi=fuori] .az .rw:hover .aic
 .csb.min .csbf{align-items:center} .csb.min .sf{width:38px;height:38px;padding:0;justify-content:center;border-radius:10px}
 .capp > .cmain > #main{flex:1;min-height:0}
 /* pagina Impostazioni */
+#main.sbk{box-shadow:-14px 0 30px rgba(10,10,14,.35);will-change:transform}   /* mentre la trascini verso destra */
+/* 6 dicembre 2026: testata con le schede sotto il titolo (varianti sh-a, sh-b, sh-c: vedi setHead) */
+.top.shtop{display:block;min-height:0;padding-bottom:4px}
+.shd{display:flex;flex-direction:column;align-items:flex-start}
+.shd .tabs{margin-top:16px}
+.shd .cback{margin:0 0 8px -19px;height:22px}   /* la freccia (15 px + 4) sta nel margine: la scritta parte dove parte il titolo */
+.shd.sh-b.hasb{display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:center}
+.shd.sh-b.hasb h1{grid-column:2} .shd.sh-b.hasb .tabs{grid-column:2;justify-self:start}
+.shd .cbr{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:var(--muted);background:var(--col);position:relative;top:1px}
+.shd .cbr:hover{color:var(--ink);background:var(--hover)}
+.ntb .ntback{height:28px;display:inline-flex;align-items:center;gap:4px;padding:0 10px 0 6px;border-radius:7px;color:var(--muted);font-size:13px;margin-left:4px}
+.ntb .ntback:hover{background:var(--hover);color:var(--ink)}
+@media (max-width:720px){ .shd .cback{margin:0 0 6px 0}   /* sul telefono il margine è stretto: la freccia si allinea al titolo */ .shd .tabs{width:100%;margin-top:14px} .shd .tabs button{flex:1;justify-content:center} .shd.sh-b.hasb .tabs{grid-column:1/-1;width:100%} }
+/* tema con le anteprime */
+.srow.scol{flex-direction:column;align-items:stretch;gap:12px}
+.tcards{display:grid;grid-template-columns:repeat(3,minmax(0,120px));gap:16px}
+.tcard{display:flex;flex-direction:column;align-items:center;gap:8px;padding:0;background:none;color:var(--muted);font-size:12.5px}
+.tcard b{font-weight:500;font-size:12.5px} .tcard.on b{color:var(--ink);font-weight:600} .tcard:hover b{color:var(--ink)}
+.tprev{position:relative;display:block;width:100%;aspect-ratio:16/10;border-radius:10px;overflow:hidden;box-shadow:0 0 0 1px var(--line)}
+.tcard.on .tprev{box-shadow:0 0 0 2px var(--cal)}
+.tpl{position:absolute;inset:0;background:linear-gradient(var(--e1),var(--e1)) 40% 24%/26% 16% no-repeat,linear-gradient(var(--e2),var(--e2)) 78% 58%/22% 24% no-repeat,
+  linear-gradient(var(--e3),var(--e3)) 48% 80%/24% 14% no-repeat,linear-gradient(var(--s),var(--s)) 0 0/24% 100% no-repeat,var(--b)}
+.tpl.l{--b:#FFFFFF;--s:#F2F2F5;--e1:#CFC5F7;--e2:#BCD5F5;--e3:#F4CDBB}
+.tpl.d{--b:#1E1E23;--s:#2A2A31;--e1:#4B3F7E;--e2:#2F4A6B;--e3:#6B4535}
+.tpl.d.half{clip-path:polygon(58% 0,100% 0,100% 100%,42% 100%)}
 .sset{max-width:720px;padding:4px 22px 80px}
 .sgh{margin:22px 4px 8px;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--faint)}
 .sgrp{background:var(--col);border-radius:16px;overflow:hidden}
@@ -4155,6 +4180,7 @@ function render(rebuild){
   fxRun();
   navInd();
   saveSoon();
+  histSync();
   if (_av && $("#aat")) { $("#aat").value = _av[0]; if (_av[1] && $("#aad")) $("#aad").value = _av[1]; }
 }
 /* il selettore "Bruco" (kit-micro.js): il bordo davanti parte subito, quello dietro lo segue 40 ms dopo
@@ -4664,7 +4690,7 @@ function renderCalFace(){
   /* la barra in alto alla Notion: il pulsante di Da ripianificare resta sempre lì, aperta o chiusa; accanto la faccina porta a Kairos */
   const ntrs = `<button class="ibtn rsbo ntrs ${rsbOpen ? "on" : ""}" data-rsb title="${rsbOpen ? "Chiudi Da ripianificare" : "Da ripianificare: passaci sopra per vederla, clicca per tenerla aperta"}" aria-label="Da ripianificare${rip.length ? `: ${rip.length}` : ""}">${ICO("rep", 17, 1.9)}${rip.length ? `<em>${rip.length}</em>` : ""}</button>`;
   const ntk = `<button class="ibtn ntk" data-flip title="Apri Kairos" aria-label="Apri Kairos"><svg width="21" height="18" viewBox="15 22 70 60" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M21 53 C 31 79, 69 79, 79 53" stroke-width="7"/><path d="M23 39 C 28 28, 40 28, 45 39" stroke-width="6"/><path d="M55 39 C 60 28, 72 28, 77 39" stroke-width="6"/></svg></button>`;
-  const ntb = NB ? `<div class="ntb"><span class="ntl"></span><button class="ibtn ntsb" data-csb title="${csbMin ? "Tienila aperta" : "Chiudi la barra"}" aria-label="Barra dei calendari">${PANEL(true, !csbMin, 18)}</button>${ntk}<span class="sp"></span>${CVSEL(v)}<span class="nav3 ${NAVST.v}"><button class="ibtn oggi" data-nav="0" title="Torna a oggi">Oggi</button></span>${ntrs}</div>` : "";
+  const ntb = NB ? `<div class="ntb"><span class="ntl"></span><button class="ibtn ntsb" data-csb title="${csbMin ? "Tienila aperta" : "Chiudi la barra"}" aria-label="Barra dei calendari">${PANEL(true, !csbMin, 18)}</button>${ntk}${state.calScreen && SHEAD.v === "c" ? `<button class="ibtn ntback" data-calback title="Torna al Calendario">${ICO("al", 15, 1.9)}Calendario</button>` : ""}<span class="sp"></span>${state.calScreen ? "" : `${CVSEL(v)}<span class="nav3 ${NAVST.v}"><button class="ibtn oggi" data-nav="0" title="Torna a oggi">Oggi</button></span>`}${ntrs}</div>` : "";
   $("#face").innerHTML = `<div class="capp ${state.tint?"tinted":""} ${csbMin ? "min" : ""} ${rsbOpen ? "rs" : ""} ${NB ? "nb" : ""}">${ntb}${side}${NB && csbMin ? `<span class="nbedge"></span>` : ""}${NB && !rsbOpen ? `<span class="nbedge r"></span>` : ""}<div class="cmain">
     <header class="top"><h1>${calTitle()}</h1>${chip}<span class="sp"></span>
       ${NB ? "" : ph ? `${state.cbar === "c" ? `<button class="ibtn todayic" data-nav="0" title="Oggi" aria-label="Torna a oggi">${TODAYIC()}</button>` : ""}<button class="ibtn csb2 csrch" data-csearch title="Cerca" aria-label="Cerca">${SRCH(25)}</button><button class="ibtn csb2" data-cset title="Impostazioni" aria-label="Impostazioni">${ICO("gear", 20, 1.7)}</button>`
@@ -5932,7 +5958,38 @@ const ME = {nome: "Francesco", foto: null};
 { const im = new Image(); im.onload = () => { ME.foto = im.src; render(); }; im.src = "img/profilo.jpg"; }
 const AVATAR = px => { const src = state.avatar || ME.foto; return `<span class="avt" style="width:${px}px;height:${px}px;font-size:${Math.round(px * .44)}px"><b>${ME.nome[0]}</b>${src ? `<img src="${src}" alt="">` : ""}</span>`; };
 const calBack = () => state.face === "cal" ? `<button class="cback" data-calback>${ICO("al", 15, 1.9)}Calendario</button>` : "";
+/* 6 dicembre 2026: testata di Impostazioni e Profilo: il ritorno al Calendario, il titolo e sotto il titolo le schede. Da provare:
+   ?sh=a la freccia con "Calendario" sopra il titolo, la scritta allineata al titolo e la freccia fuori, nel margine;
+   ?sh=b un bottone tondo con la freccia sulla stessa riga del titolo, le schede allineate al titolo;
+   ?sh=c "Calendario" nella barra in alto, al posto di Settimana e Oggi; qui solo titolo e schede.
+   Il tema si sceglie da tre anteprime (?tsel=pill per le tre pillole di prima). Scelta di Francesco, 6 dicembre: A con le anteprime */
+const SHEAD = {v: ["a", "b", "c"].includes(params.get("sh")) ? params.get("sh") : "a"};
+const TSEL = {v: params.get("tsel") === "pill" ? "pill" : "card"};   // scelta il 6 dicembre: A con le anteprime
+const setHead = (t, tabs = "") => { const back = state.face === "cal" && !(SHEAD.v === "c" && !phoneMQ.matches);
+  return `<header class="top shtop"><div class="shd sh-${SHEAD.v} ${back ? "hasb" : ""}">${!back ? "" : SHEAD.v === "b"
+    ? `<button class="cbr" data-calback data-tip="Calendario" aria-label="Torna al Calendario">${ICO("al", 17, 2)}</button>` : calBack()}<h1>${t}</h1>${tabs}</div></header>`; };
+/* 6 dicembre 2026: Impostazioni e Profilo del Calendario sono un passo nella cronologia: il gesto Indietro di Android (dal bordo destro
+   o sinistro verso il centro) e il tasto Indietro del browser tornano al Calendario invece di chiudere l'app */
+const HS = {on: false, skip: false};
+function histSync(){ const want = state.face === "cal" && !!state.calScreen;
+  if (want && !HS.on) { HS.on = true; try { history.pushState({kairos: "cs"}, ""); } catch (e) { HS.on = false; } }
+  else if (!want && HS.on) { HS.on = false; HS.skip = true; history.back(); } }
+addEventListener("popstate", () => { if (HS.skip) { HS.skip = false; return; }
+  if (HS.on) { HS.on = false; if (state.calScreen) { state.calScreen = null; render(); } } });
+/* e sul telefono la pagina si trascina verso destra col dito: oltre un terzo dello schermo, o con uno scatto, torna al Calendario */
+function swipeBack(el){ if (!el || !phoneMQ.matches || state.face !== "cal" || !state.calScreen) return; let t0 = null, dx = 0, on = false;
+  el.ontouchstart = e => { if (e.touches.length !== 1 || e.target.closest("textarea,select,input:not([type=checkbox]):not([type=file])")) { t0 = null; return; }
+    const t = e.touches[0]; t0 = {x: t.clientX, y: t.clientY, t: Date.now()}; on = false; dx = 0; };
+  el.ontouchmove = e => { if (!t0) return; const t = e.touches[0], x = t.clientX - t0.x, y = t.clientY - t0.y;
+    if (!on) { if (Math.abs(x) < 10 && Math.abs(y) < 10) return; if (x > 0 && Math.abs(x) > Math.abs(y) * 1.3) { on = true; el.style.transition = "none"; el.classList.add("sbk"); } else { t0 = null; return; } }
+    dx = Math.max(0, x); el.style.transform = `translateX(${dx}px)`; el.style.opacity = String(1 - Math.min(1, dx / innerWidth) * .45); e.preventDefault(); };
+  el.ontouchend = el.ontouchcancel = () => { if (!t0 || !on) { t0 = null; return; } const v = dx / Math.max(1, Date.now() - t0.t); t0 = null;
+    const go = dx > innerWidth / 3 || (v > .45 && dx > 36);
+    el.style.transition = "transform 170ms cubic-bezier(.2,.8,.2,1), opacity 170ms"; el.style.transform = go ? `translateX(${innerWidth}px)` : ""; el.style.opacity = go ? "0" : "";
+    if (go) setTimeout(() => { K.suono.premi(); state.calScreen = null; render(); }, 160); else setTimeout(() => el.classList.remove("sbk"), 180); };
+}
 function bindSetNav(){
+  swipeBack($("#main"));
   $$("[data-calback]").forEach(b => b.onclick = () => { state.calScreen = null; render(); });
   $$("[data-goset]").forEach(b => b.onclick = () => { state.calScreen = "impostazioni"; render(); });
   $$("[data-prof]").forEach(b => b.onclick = () => { if (state.face === "cal") state.calScreen = "profilo"; else state.screen = "profilo"; render(); });
@@ -5940,7 +5997,7 @@ function bindSetNav(){
 /* Profilo: foto, nome, account (3 dicembre 2026). La foto scelta vale finché la pagina resta aperta: è un mockup */
 function renderProfile(){
   const info = (l, v, d) => `<div class="srow"><span><b>${l}</b>${d ? `<small>${d}</small>` : ""}</span><em>${v}</em></div>`;
-  $("#main").innerHTML = `<header class="top">${calBack()}<h1>Profilo</h1></header><div class="scroll"><div class="sset">
+  $("#main").innerHTML = `${setHead("Profilo")}<div class="scroll"><div class="sset">
     <div class="prof"><label class="pav" title="Cambia foto">${AVATAR(76)}<span class="pedit">${ICO("cam", 14, 1.9)}</span><input type="file" accept="image/*" id="pf-file" hidden></label>
       <div class="pt"><b>${esc(ME.nome)}</b><small>Kairos · solo per te</small><label class="btn" for="pf-file">${state.avatar ? "Cambia foto" : "Aggiungi una foto"}</label></div></div>
     <div class="sgh">Tu</div><div class="sgrp">
@@ -6057,14 +6114,21 @@ function saveSeason(reload){
   Promise.resolve(KS.flush()).catch(() => {}).then(() => location.reload());
 }
 const GSET = ["lunedì","martedì","mercoledì","giovedì","venerdì","sabato","domenica"];
+const STABS = [["gen", "Generale"], ["obi", "Obiettivi"], ["cal", "Calendario"], ["not", "Notifiche"]];
 function renderSettings(){
   const tab = state.setTab || (state.face === "cal" ? "cal" : "obi");
   const tog = (id, on, l, d) => `<label class="srow"><span><b>${l}</b>${d ? `<small>${d}</small>` : ""}</span><input type="checkbox" class="stog" id="${id}" ${on ? "checked" : ""}></label>`;
   const row = (l, d, ctl) => `<div class="srow"><span><b>${l}</b>${d ? `<small>${d}</small>` : ""}</span><div class="sctl">${ctl}</div></div>`;
   const sel = (id, opts, v) => `<select class="fi" id="${id}">${opts.map(o => { const [k, l] = Array.isArray(o) ? o : [o, o]; return `<option value="${k}" ${String(k) === String(v) ? "selected" : ""}>${l}</option>`; }).join("")}</select>`;
   const fine = addD(new Date(SETS.inizio + "T12:00"), SETS.durata * 7 - 1);
-  const general = `<div class="sgh">Generale</div><div class="sgrp">${row("Tema", TEMA.v === "sistema" ? "Come il sistema: chiaro di giorno, scuro di sera se lo fa anche lui" : "", `<div class="pills stema">${[["chiaro", "Chiaro"], ["scuro", "Scuro"], ["sistema", "Sistema"]].map(([k, l]) => `<button data-tema="${k}" class="${TEMA.v === k ? "on" : ""}">${l}</button>`).join("")}</div>`)}${tog("st-snd", K.conSuoni, "Suoni", "Un suono per evento: tic, rintocco, soffio")}</div>`;
-  const obi = `${general}
+  /* 6 dicembre 2026: una scheda Generale col tema e i suoni (prima erano in cima a Obiettivi e a Calendario) */
+  const TEMI = [["chiaro", "Chiaro"], ["scuro", "Scuro"], ["sistema", "Sistema"]], tsub = TEMA.v === "sistema" ? "Segue il Mac o il telefono: chiaro o scuro come lui" : "";
+  const temaRow = TSEL.v === "card"
+    ? `<div class="srow scol"><span><b>Tema</b>${tsub ? `<small>${tsub}</small>` : ""}</span><div class="tcards">${TEMI.map(([k, l]) => `<button data-tema="${k}" class="tcard ${TEMA.v === k ? "on" : ""}" aria-pressed="${TEMA.v === k}"><span class="tprev">${k === "sistema" ? `<span class="tpl l"></span><span class="tpl d half"></span>` : `<span class="tpl ${k === "chiaro" ? "l" : "d"}"></span>`}</span><b>${l}</b></button>`).join("")}</div></div>`
+    : row("Tema", tsub, `<div class="pills stema">${TEMI.map(([k, l]) => `<button data-tema="${k}" class="${TEMA.v === k ? "on" : ""}">${l}</button>`).join("")}</div>`);
+  const gen = `<div class="sgh">Aspetto</div><div class="sgrp">${temaRow}</div>
+    <div class="sgh">Suoni</div><div class="sgrp">${tog("st-snd", K.conSuoni, "Suoni", "Un suono per evento: tic, rintocco, soffio")}</div>`;
+  const obi = `
     <div class="sgh">Stagione</div><div class="sgrp">
       ${row("Nome", "", `<input class="fi" id="st-sn" value="${esc(SEASON.nome)}" autocomplete="off">`)}
       ${row("Inizia il", "", `<input class="fi" type="date" id="st-si" value="${SETS.inizio}">`)}
@@ -6107,16 +6171,16 @@ function renderSettings(){
       ${row("Di notte niente", "", chk("nt-si", NOT.silenzio.on, "Silenzio") + tm("nt-sda", NOT.silenzio.da) + `<span class="sto">–</span>` + tm("nt-sa", NOT.silenzio.a))}
       ${tog("nt-sp", NOT.silenzio.persone, "Le call con persone suonano lo stesso", "")}
     </div>`;
-  const cal = `${general}
+  const cal = `
     <div class="sgh">Settimana</div><div class="sgrp">${row("La settimana inizia", "", sel("st-ws", ["lunedì", "domenica"], SETS.inizioSett))}</div>
     ${[["L", "Calendari di lavoro"], ["P", "Calendari personali"]].map(([f, l]) => `<div class="sgh">${l}</div><div class="sgrp">${GCALS.filter(c => c.fam === f).map(c =>
       row(`<span class="scal ${state.calHide && state.calHide[c.id] ? "off" : ""}"><span class="ci" style="--c:${calCol(c.id)}">${CALIC(c.id, 18)}</span><span class="scn">${esc(calName(c.id))}</span>${c.shared ? `<span class="shr">${PPL}</span>` : ""}</span>`, "",
         `<button class="seye" data-calh="${esc(c.id)}" title="${state.calHide && state.calHide[c.id] ? "Nascosto: mostralo" : "Visibile: nascondilo"}" aria-label="${state.calHide && state.calHide[c.id] ? "Mostra" : "Nascondi"} ${esc(calName(c.id))}">${ICO(state.calHide && state.calHide[c.id] ? "eyeoff" : "eye", 17, 1.7)}</button>` + sel("st-fam-" + GCALS.indexOf(c), [["L", "Lavoro"], ["P", "Personale"]], c.fam))).join("")}</div>`).join("")}
     <div class="sgh">Calendari condivisi</div><div class="sgrp">${row("Nei calendari condivisi", "Solo gli eventi dove ci sei tu, o anche gli altri in trasparenza", `<div class="pills sbrd"><button data-brd="miei" class="${state.board !== "tutto" ? "on" : ""}">Solo i miei</button><button data-brd="tutto" class="${state.board === "tutto" ? "on" : ""}">Tutto</button></div>`)}</div>`;
-  $("#main").innerHTML = `<header class="top">${calBack()}<h1>Impostazioni</h1><div class="tabs">${[["obi", "Obiettivi"], ["cal", "Calendario"], ["not", "Notifiche"]].map(([k, l]) => `<button data-stab="${k}" class="${tab === k ? "on" : ""}">${l}</button>`).join("")}</div></header>
-    <div class="scroll"><div class="sset">${tab === "cal" ? cal : tab === "not" ? notif : obi}</div></div>`;
+  $("#main").innerHTML = `${setHead("Impostazioni", `<div class="tabs">${STABS.map(([k, l]) => `<button data-stab="${k}" class="${tab === k ? "on" : ""}">${l}</button>`).join("")}</div>`)}
+    <div class="scroll"><div class="sset">${tab === "gen" ? gen : tab === "cal" ? cal : tab === "not" ? notif : obi}</div></div>`;
   bindSetNav();
-  $$("[data-stab]").forEach(b => b.onclick = () => { if (state.setTab === b.dataset.stab) return; const ord = ["obi", "cal", "not"];
+  $$("[data-stab]").forEach(b => b.onclick = () => { if (state.setTab === b.dataset.stab) return; const ord = STABS.map(x => x[0]);
     K.suono.scelta(Math.sign(ord.indexOf(b.dataset.stab) - ord.indexOf(tab)) || 1, 2); state.setTab = b.dataset.stab; render(); });
   if (tab === "not") {
     if (!PUSH.st && PUSH.ok && KG.on && !window.KAIROS_MAC) pushCheck();
