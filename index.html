@@ -1672,6 +1672,21 @@ body[data-azi=bordo] .az .rw:hover .aico,body[data-azi=fuori] .az .rw:hover .aic
 .csb .sf.on{background:var(--col)}
 .csb.min .csbf{align-items:center} .csb.min .sf{width:38px;height:38px;padding:0;justify-content:center;border-radius:10px}
 .capp > .cmain > #main{flex:1;min-height:0}
+/* 6 dicembre 2026 · Giorno come la Settimana del Mac: l'ora di adesso in una pillola sulla linea, al posto delle ore; gli eventi
+   finiscono prima del bordo come nella Settimana, e quelli di tutto il giorno partono e finiscono come quelli con l'ora */
+.tl .nowpd{position:absolute;left:-40px;transform:translateY(-50%);background:var(--acc);color:#141417;font-size:10.5px;font-weight:700;line-height:1;
+  padding:3px 5px;border-radius:5px;z-index:102;pointer-events:none;font-variant-numeric:tabular-nums}
+body.nowl :is(.dayv,.pday) .tl .now{left:0;height:2px;margin-top:-.5px}
+body.nowl :is(.dayv,.pday) .tl .now::before{left:0;top:-4px;width:2px;height:10px;border-radius:1px}
+.capp :is(.dayv,.pday) .tl .ev{right:var(--egap)}
+@media (max-width:720px){
+  .capp{--egap:10px}
+  .pday .wkad{padding:4px 0 4px 40px}
+  /* quando la giornata scorre, in cima le ore e gli eventi sfumano sotto i giorni */
+  :is(#ptl,.wk.p3 #wkb).scr{-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 30px);mask-image:linear-gradient(to bottom,transparent 0,#000 30px)}
+  /* Mese: il numero di oggi centrato nella casella e i pallini sotto, come negli altri giorni */
+  .mc.today .dn{width:24px;margin:0 calc(50% - 12px);padding:0;text-align:center;border-radius:6px}
+}
 /* pagina Impostazioni */
 #main.sbk{box-shadow:-14px 0 30px rgba(10,10,14,.35);will-change:transform}   /* mentre la trascini verso destra */
 /* 6 dicembre 2026: testata con le schede sotto il titolo (varianti sh-a, sh-b, sh-c: vedi setHead) */
@@ -4428,7 +4443,7 @@ function timeline(d, H, opts={}){
     return `<div class="ev k ${b.dur <= 45 ? "sh" : ""} ${a.stato} ${isOff(a)?"off":""} ${state.sel===i?"sel":""} cc" draggable="true" data-b="${i}" title="${esc(calOfAction(a))}" data-fam="${calFam(calOfAction(a))}" style="top:${(b.s-START*60)/60*H + 1}px;height:${h}px;z-index:${Math.round(b.s/15)};--c:${kc}"><div class="n">${emo(a)}${esc(a.t)}</div>${h>=EVMIN?`<div class="tm">${hhmm(b.s)}–${hhmm(b.s+b.dur)}</div>`:""}</div>`;
   }).join("");
   const hrs = opts.labels ? Array.from({length:END-START},(_,i) => `<div class="hr" style="top:${i*H}px"><span>${hhmm((START+i)*60)}</span></div>`).join("") : "";
-  const now = d === TODAY ? `<div class="now" style="top:${(NOW_MIN-START*60)/60*H}px"></div>` : "";
+  const now = d === TODAY ? `<div class="now" style="top:${(NOW_MIN-START*60)/60*H}px"></div>${opts.labels && NOWL.v === "notion" ? `<span class="nowp nowpd" style="top:${(NOW_MIN-START*60)/60*H}px">${hhmm(NOW_MIN)}</span>` : ""}` : "";
   let hint = "";
   if (opts.hint && d === TODAY && ![...blocks, ...gevents].some(x => x.d === d && x.s < 18.5*60 && x.s + x.dur > 17*60))
     hint = `<div class="hint" style="top:${(17*60-START*60)/60*H}px;height:${1.5*H-2}px">Libero 17:00–18:30 · trascina qui</div>`;
@@ -4733,8 +4748,8 @@ function renderCalFace(){
     const h = tl.offsetHeight / (TL1 - TL0), off = tl.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop;
     if (state.tlAuto || state.tlHr == null) { const tops = [...el.querySelectorAll(".tl .ev:not(.nev)")].map(e => e.getBoundingClientRect().top - tl.getBoundingClientRect().top).filter(t => t >= 0);
       state.tlHr = tops.length ? Math.max(TL0, TL0 + Math.min(...tops) / h - .5) : 7; }
-    el.scrollTop = off + (state.tlHr - TL0) * h; const set = el.scrollTop;
-    el.onscroll = () => { if (Math.abs(el.scrollTop - set) < 2) return; state.tlAuto = false; state.tlHr = TL0 + (el.scrollTop - off) / h; }; });
+    el.scrollTop = off + (state.tlHr - TL0) * h; const set = el.scrollTop; el.classList.toggle("scr", el.scrollTop > 2);
+    el.onscroll = () => { el.classList.toggle("scr", el.scrollTop > 2); if (Math.abs(el.scrollTop - set) < 2) return; state.tlAuto = false; state.tlHr = TL0 + (el.scrollTop - off) / h; }; });
   bindCommon();
   $$("[data-cv]").forEach(b => { b.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); b.click(); } };
     b.onclick = () => { const to = b.dataset.cv, dir = Math.sign(CVORD.indexOf(to) - CVORD.indexOf(state.calView));
@@ -5968,14 +5983,31 @@ const TSEL = {v: params.get("tsel") === "pill" ? "pill" : "card"};   // scelta i
 const setHead = (t, tabs = "") => { const back = state.face === "cal" && !(SHEAD.v === "c" && !phoneMQ.matches);
   return `<header class="top shtop"><div class="shd sh-${SHEAD.v} ${back ? "hasb" : ""}">${!back ? "" : SHEAD.v === "b"
     ? `<button class="cbr" data-calback data-tip="Calendario" aria-label="Torna al Calendario">${ICO("al", 17, 2)}</button>` : calBack()}<h1>${t}</h1>${tabs}</div></header>`; };
-/* 6 dicembre 2026: Impostazioni e Profilo del Calendario sono un passo nella cronologia: il gesto Indietro di Android (dal bordo destro
-   o sinistro verso il centro) e il tasto Indietro del browser tornano al Calendario invece di chiudere l'app */
-const HS = {on: false, skip: false};
-function histSync(){ const want = state.face === "cal" && !!state.calScreen;
-  if (want && !HS.on) { HS.on = true; try { history.pushState({kairos: "cs"}, ""); } catch (e) { HS.on = false; } }
-  else if (!want && HS.on) { HS.on = false; HS.skip = true; history.back(); } }
-addEventListener("popstate", () => { if (HS.skip) { HS.skip = false; return; }
-  if (HS.on) { HS.on = false; if (state.calScreen) { state.calScreen = null; render(); } } });
+/* 6 dicembre 2026: ogni cosa aperta "sopra" è un passo nella cronologia, così il gesto Indietro di Android (dal bordo destro o sinistro
+   verso il centro) e il tasto Indietro chiudono quella in cima invece di uscire dall'app.
+   Calendario: Impostazioni e Profilo (anche sul Mac); sul telefono anche la scheda dell'evento, la ricerca, i fogli Vista e Da ripianificare.
+   Kairos, sul telefono: il pannello Aggiungi, l'obiettivo aperto, il progetto aperto, e ogni pagina che non sia Home o Scadenze.
+   La scheda di un evento con modifiche non salvate chiede prima conferma, come con Esc */
+const LAYERS = () => { const ph = phoneMQ.matches;
+  if (state.face === "cal") return [
+    [state.calScreen, () => { state.calScreen = null; render(); }],
+    [ph && state.csearch, () => { state.csearch = false; render(); }],
+    [ph && state.cvSheet, () => { state.cvSheet = false; render(); }],
+    [ph && state.ripSheet, () => { state.ripSheet = false; render(); }],
+    [ph && state.evDraft, () => evClose()]].filter(l => l[0]);
+  if (!ph) return [];
+  return [
+    [!["home", "scadenze"].includes(state.screen), () => { state.screen = "home"; render(); }],
+    [state.projOpen, () => closeProj()],
+    [state.gopen && state.gsel, () => guardForm(closePanel)],
+    [state.qadd, () => { state.qadd = null; render(); }]].filter(l => l[0]); };
+const HS = {depth: 0, skip: 0};
+function histSync(){ const want = LAYERS().length;
+  if (want > HS.depth) { try { while (HS.depth < want) { history.pushState({kairos: HS.depth + 1}, ""); HS.depth++; } } catch (e) {} }
+  else if (want < HS.depth) { const n = HS.depth - want; HS.depth = want; HS.skip++; history.go(-n); } }
+addEventListener("popstate", () => { if (HS.skip) { HS.skip--; return; }
+  HS.depth = Math.max(0, HS.depth - 1); const top = LAYERS().at(-1);
+  if (top) top[1](); else render(); });   // se chiudere chiede conferma (o non chiude), il prossimo render rimette il passo
 /* e sul telefono la pagina si trascina verso destra col dito: oltre un terzo dello schermo, o con uno scatto, torna al Calendario */
 function swipeBack(el){ if (!el || !phoneMQ.matches || state.face !== "cal" || !state.calScreen) return; let t0 = null, dx = 0, on = false;
   el.ontouchstart = e => { if (e.touches.length !== 1 || e.target.closest("textarea,select,input:not([type=checkbox]):not([type=file])")) { t0 = null; return; }
