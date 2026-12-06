@@ -440,6 +440,13 @@ body.oldc .capp :is(.wkh,.wkb,.wkad,.dayv){--line:#19191C}
 body.light .capp :is(.wkh,.wkb,.wkad,.dayv){--line:#EDEDF1}
 .capp .wkb .ev{left:0;right:var(--egap)}
 .capp .wkad .adc{padding:0 var(--egap) 0 1px}
+/* 6 dicembre 2026: la colonna di oggi non ha più un colore suo (resta il numero nel cerchio); sabato e domenica hanno lo stesso
+   colore, diverso dagli altri giorni, anche quando uno dei due è oggi */
+.capp :is(.wkb .tl.on,.wkad .adsep.on){background-color:transparent}
+.capp .wkh .on:not(.we){background:transparent}
+.capp :is(.wkb .tl.we,.wkb .tl.we.on,.wkad .adsep.we,.wkad .adsep.we.on){background-color:color-mix(in srgb,var(--side) 75%,var(--bg))}
+.capp .wkh button.we.on{background:color-mix(in srgb,var(--side) 75%,var(--bg))}
+body.light .capp :is(.wkb .tl.we,.wkb .tl.we.on,.wkad .adsep.we,.wkad .adsep.we.on),body.light .capp .wkh button.we.on{background-color:#F6F6F8}
 .pday{display:none}
 .selbar{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--hover);border-radius:14px;padding:10px 10px 10px 16px;box-shadow:0 18px 40px rgba(0,0,0,.55);z-index:20;width:min(520px,calc(100% - 28px))}
 .selbar .x{flex:1;min-width:0}
@@ -1453,7 +1460,9 @@ body[data-sfo=centro] .csb .crow .ci{opacity:.8} body[data-sfo=centro] .csb .cro
   .wkad.sp{padding:3px 0;row-gap:2px} .wkad.sp .adsep{margin:-3px 0}
   .wkad .adev{height:22px;font-size:11.5px;border-radius:6px}
 }
-/* 6 dicembre 2026: niente più punta per gli eventi che continuano nella settimana prima o dopo (le classi cl e cr restano, senza effetto) */
+/* 6 dicembre 2026: niente più punta per gli eventi che continuano nella settimana prima o dopo (le classi cl e cr restano, senza effetto).
+   La classe .cl è anche quella dei link (sottolineati, grigi): qui non deve valere */
+.adev.cl{text-decoration:none;color:var(--ink)}
 .adn{flex:none;margin-left:auto;padding-left:8px;font-style:normal;font-weight:500;font-size:.88em;color:color-mix(in srgb,var(--ink) 62%,transparent);font-variant-numeric:tabular-nums}
 .sev b .adn{margin-left:7px;padding-left:0}
 /* Piano: la colonna su cui ti fermi accende il bordo; le righe si vedono al passaggio anche sul blu */
@@ -4406,7 +4415,7 @@ function calTitle(){
   if (v === "programma") return capM(a, true);
   if (v === "giorno") return ph ? `${a.getDate()} ${MESI[a.getMonth()]}` : `${GIORNI[(a.getDay()+6)%7]} ${a.getDate()} ${MESI[a.getMonth()]}${a.getFullYear() === TD.getFullYear() ? "" : " " + a.getFullYear()}`;
   if (v === "settimana" && ph) { const e = addD(a, 2); return a.getMonth() === e.getMonth() ? `${a.getDate()}–${e.getDate()} ${m3(a)}` : `${a.getDate()} ${m3(a)} – ${e.getDate()} ${m3(e)}`; }
-  if (v === "settimana") { const m = monday(a), e = addD(m, 6);
+  if (v === "settimana") { const m = wkStart(a), e = addD(m, 6);
     const yy = e.getFullYear() === TD.getFullYear() ? "" : " " + e.getFullYear();   // 3 dicembre 2026: l'anno solo se non è quello in corso
     return m.getMonth() === e.getMonth() ? `${m.getDate()} – ${e.getDate()} ${MESI[m.getMonth()]}${yy}` : `${m.getDate()} ${MESI[m.getMonth()].slice(0,3)} – ${e.getDate()} ${MESI[e.getMonth()].slice(0,3)}${yy}`; }
   if (v === "mese") return capM(a, true);   // l'anno solo se non è quello in corso
@@ -4477,16 +4486,21 @@ function calSearchFill(q){
   out.querySelectorAll("[data-csd]").forEach(b => b.onclick = () => { state.csearch = false; state.anchor = fromKey(b.dataset.csd); state.calView = "giorno"; syncDay(); render(); });
 }
 /* cambio di periodo con le frecce, "Oggi" o lo scorrimento: il contenuto esce dal lato da cui vieni ed entra dall'altro */
-function calGo(n){ const dir = n === 0 ? Math.sign(TD - state.anchor) : n;
+/* 6 dicembre 2026: di domenica la Settimana di oggi parte da oggi e arriva a sabato prossimo (sette colonne: la domenica e la
+   settimana che arriva). Avanti si va alla settimana normale che arriva (lunedì-domenica), indietro a quella che finisce oggi */
+const sunHome = a => !phoneMQ.matches && TD.getDay() === 0 && sameD(a, TD);
+const wkStart = a => sunHome(a) ? new Date(TD) : monday(a);
+const homeAnchor = () => new Date(TD);
+function calGo(n){ const dir = n === 0 ? Math.sign(homeAnchor(state.calView) - state.anchor) : n;
   if (n === 0) K.suono.premi(); else K.suono.volo(320, 1.3);
   vt(dir || 0, "x", () => calMove(n)); }
 function calMove(n){
   clearPops();
   const a = state.anchor, v = state.calView;
-  if (n === 0) { state.anchor = new Date(TD); state.schFor = null; }
+  if (n === 0) { state.anchor = homeAnchor(); state.schFor = null; }
   else if (v === "programma") state.anchor = addD(a, 7*n);
   else if (v === "giorno") state.anchor = addD(a, n);
-  else if (v === "settimana") state.anchor = addD(a, (phoneMQ.matches ? 3 : 7)*n);
+  else if (v === "settimana") state.anchor = sunHome(a) ? addD(TD, n > 0 ? 1 + 7 * (n - 1) : -1 + 7 * (n + 1)) : addD(a, (phoneMQ.matches ? 3 : 7)*n);
   else if (v === "mese") state.anchor = new Date(a.getFullYear(), a.getMonth()+n, 1);
   else state.anchor = new Date(a.getFullYear()+n, a.getMonth(), 1);
   syncDay(); state.sel = null; render();
@@ -4521,9 +4535,9 @@ const adRow = (days, cols, lab = true) => {
 const nowWk = (days, H, k) => NOWL.v !== "notion" || !days.some(d => sameD(d, TD)) || NOW_MIN < TL0 * 60 || NOW_MIN > TL1 * 60 ? ""
   : k === "p" ? `<span class="nowp" style="top:${(NOW_MIN - TL0 * 60) / 60 * H}px">${hhmm(NOW_MIN)}</span>` : `<div class="nowall" style="top:${8 + (NOW_MIN - TL0 * 60) / 60 * H}px"></div>`;
 function calWeekBody(){
-  const m = monday(state.anchor), days = Array.from({length:7}, (_,i) => addD(m, i)), H = Math.max(52, Math.floor((innerHeight - 186 - (days => days.some(d => adFor(d).length) ? 34 : 0)(Array.from({length:7}, (_,i) => addD(monday(state.anchor), i)))) / 15)), cols = `52px repeat(7,1fr)`;
+  const m = wkStart(state.anchor), days = Array.from({length:7}, (_,i) => addD(m, i)), H = Math.max(52, Math.floor((innerHeight - 186 - (days.some(d => adFor(d).length) ? 34 : 0)) / 15)), cols = `52px repeat(7,1fr)`;
   return `<div class="wk" style="--H:${H}px">
-    <div class="wkh" style="grid-template-columns:${cols}"><div></div>${days.map((d,i) => `<button data-cd="${key(d)}" class="${sameD(d,TD)?"today":""} ${sameD(d,state.anchor)&&!sameD(d,TD)?"on":""} ${isWE(d)?"we":""}">${GG[i]}<b>${d.getDate()}</b></button>`).join("")}</div>
+    <div class="wkh" style="grid-template-columns:${cols}"><div></div>${days.map((d,i) => `<button data-cd="${key(d)}" class="${sameD(d,TD)?"today":""} ${sameD(d,state.anchor)&&!sameD(d,TD)?"on":""} ${isWE(d)?"we":""}">${GG[(d.getDay()+6)%7]}<b>${d.getDate()}</b></button>`).join("")}</div>
     ${adRow(days, cols)}
     <div class="wkb" id="wkb" style="grid-template-columns:${cols}"><div class="hcol">${Array.from({length:TL1-TL0},(_,i) => `<div>${i?hhmm((TL0+i)*60):""}</div>`).join("")}${nowWk(days, H, "p")}</div>${days.map(d => timelineFor(d, H, {cls: (sameD(d,state.anchor)?"on":"") + (isWE(d)?" we":"")})).join("")}${nowWk(days, H, "l")}</div>
   </div>`;
@@ -4593,8 +4607,8 @@ function bindMini1(w){ const pop = w.querySelector(".mmpop");
 }
 function renderCalFace(){
   if (baseIdx(state.anchor) >= 0) state.anchor = addD(WEEK0, state.day);
-  const v = state.calView, a = state.anchor, ph = phoneMQ.matches, sw = seasonWeek(a);
-  const chip = !ph && (v === "giorno" || v === "settimana") ? hmeta(`Settimana ${isoWeek(a)}`, sw ? `${sw} di ${SN} della stagione` : "fuori stagione") : "";
+  const v = state.calView, a = state.anchor, ph = phoneMQ.matches, wa = v === "settimana" && sunHome(a) ? addD(a, 1) : a, sw = seasonWeek(wa);   // di domenica, il numero della settimana che arriva
+  const chip = !ph && (v === "giorno" || v === "settimana") ? hmeta(`Settimana ${isoWeek(wa)}`, sw ? `${sw} di ${SN} della stagione` : "fuori stagione") : "";
   const body = v === "programma" ? calSchedule() : v === "mese" ? calMonth() : v === "anno" ? calYear() : ph ? (v === "settimana" ? calPhone3() : calPhoneDay()) : v === "settimana" ? calWeekBody() : calDayBody();
   const tick = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.3l2.2 2.2 4.8-5"/></svg>';
   const nCal = id => gevents.filter(e => calOfEvent(e) === id).length + blocks.filter(b => calOfAction(A(b.a)) === id).length;
