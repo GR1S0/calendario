@@ -4699,10 +4699,16 @@ function renderCalFace(){
     schedule(a, +d, +s); toast(`${a.t} · ${whenTxt(+d, +s)}`); });
   const cb = $("[data-csb]"); if (cb) cb.onclick = () => { state.csbMin = !csbMin; try { localStorage.setItem("kairos-csb2", state.csbMin ? "closed" : "open"); } catch (e) {} render(); };
   $$("[data-calh]").forEach(b => b.onclick = () => { state.calHide = state.calHide || {}; const k = b.dataset.calh; state.calHide[k] = !state.calHide[k]; saveSets(); render(); });
-  { const tk = state.calView + "|" + key(state.anchor); if (state.tlFor !== tk) { state.tlFor = tk; state.tlHr = 7; } }   // 4 dicembre 2026: cambi vista, giorno o settimana e si riparte dalle 7; si ricorda dove eri solo restando lì
+  /* 6 dicembre 2026: quando entri o cambi vista, giorno o settimana, in cima c'è mezz'ora prima del primo evento con l'ora dei giorni che
+     vedi (podcast alle 9: si apre alle 8:30); senza eventi dalle 7. Il conto si rifà a ogni ridisegno (gli eventi di Google arrivano dopo)
+     finché non scorri tu; da lì si ricorda dove eri, restando lì. Il conto parte dalla cima della griglia, non dal margine sopra */
+  { const tk = state.calView + "|" + key(state.anchor); if (state.tlFor !== tk) { state.tlFor = tk; state.tlAuto = true; } }
   [$("#wkb"), $("#dv"), $("#ptl")].forEach(el => { if (!el) return; const tl = el.querySelector(".tl"); if (!tl) return;
-    const h = tl.offsetHeight / (TL1 - TL0); el.scrollTop = ((state.tlHr ?? 7) - TL0) * h;
-    el.onscroll = () => { state.tlHr = TL0 + el.scrollTop / h; }; });   // 3 dicembre 2026: la vista parte dalle 7, sopra e sotto c'è il resto della giornata
+    const h = tl.offsetHeight / (TL1 - TL0), off = tl.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop;
+    if (state.tlAuto || state.tlHr == null) { const tops = [...el.querySelectorAll(".tl .ev:not(.nev)")].map(e => e.getBoundingClientRect().top - tl.getBoundingClientRect().top).filter(t => t >= 0);
+      state.tlHr = tops.length ? Math.max(TL0, TL0 + Math.min(...tops) / h - .5) : 7; }
+    el.scrollTop = off + (state.tlHr - TL0) * h; const set = el.scrollTop;
+    el.onscroll = () => { if (Math.abs(el.scrollTop - set) < 2) return; state.tlAuto = false; state.tlHr = TL0 + (el.scrollTop - off) / h; }; });
   bindCommon();
   $$("[data-cv]").forEach(b => { b.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); b.click(); } };
     b.onclick = () => { const to = b.dataset.cv, dir = Math.sign(CVORD.indexOf(to) - CVORD.indexOf(state.calView));
