@@ -11,7 +11,7 @@
 <link rel="icon" href="/favicon.png?v=13" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=13">
 <script>window.KAIROS_APP = "cal"; window.KAIROS_OTHER = "https://kairos.francescogrisoni.com/";</script>
-<script>window.KAIROS_VER = "3800959c6512";</script>
+<script>window.KAIROS_VER = "20c5def7474f";</script>
 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -2559,6 +2559,25 @@ html.wco body.nbar{--tb:48px}
 .ntb .ntsb,.ntb .ntk,.ntb .ntrs,.ntb .ibtn.rsbo{height:30px;width:30px} .ntb .ntsb svg,.ntb .ntk svg,.ntb .ntrs svg{width:18px;height:18px}
 .ntb .cvbtn{height:30px;font-size:12.5px} .ntb .cvbtn svg{width:15px;height:15px}
 .ntb .nav3.pillola .ibtn,body .ntb .nav3.pillola > .oggi:only-child{height:30px;font-size:12.5px}
+/* 19 dicembre 2026 (Francesco, versione B di mockup/cerca-mac.html): sul Mac Cerca è un campo nella barra, a sinistra della vista;
+   cliccandoci si allarga e i risultati scendono sotto, gli stessi del telefono */
+.ntsw{position:relative;flex:none}
+.ntsq{display:flex;align-items:center;gap:7px;width:200px;height:30px;padding:0 12px;border-radius:999px;background:var(--col);box-shadow:inset 0 0 0 1px rgba(255,255,255,.04);color:var(--faint);cursor:text;transition:width .18s cubic-bezier(.2,.7,.2,1)}
+.ntsq svg{flex:none;width:15px;height:15px}
+.ntsq input{flex:1;min-width:0;height:100%;border:0;padding:0;background:none;outline:none;color:var(--ink);font:inherit;font-size:12.5px}
+.ntsq input::placeholder{color:var(--faint)}
+.ntsq kbd{font:inherit;font-size:11px;color:var(--faint)}
+.ntsw:hover .ntsq{background:var(--hover)}
+.ntsw.on .ntsq{width:300px;background:var(--col);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--cal) 60%,transparent)} .ntsw.on .ntsq kbd{display:none}
+.ntsr{position:absolute;left:0;top:calc(100% + 6px);width:max(100%,380px);max-height:min(480px,calc(100vh - 80px));overflow-y:auto;scrollbar-width:thin;padding:4px 10px;border-radius:12px;background:var(--float);z-index:200;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),inset 0 1px 0 rgba(255,255,255,.1),0 12px 30px rgba(14,14,18,.55)}
+.ntsr .schd{grid-template-columns:52px minmax(0,1fr);gap:0 8px;padding:8px 0}
+.ntsr .schd:last-child{border-bottom:0}
+.ntsr .schdate{flex-direction:column;gap:1px;padding:3px 0;margin:0}
+.ntsr .schdate small{order:0;font-size:10.5px} .ntsr .schdate b{width:auto;height:auto;font-size:16px} .ntsr .schdate em{font-style:normal;font-size:10.5px;color:var(--faint)}
+.ntsr .sev{display:flex;flex-direction:column;align-items:stretch;gap:1px;padding:6px 10px 7px 12px} .ntsr .sev.ad{padding:5px 10px 6px 12px}
+.ntsr .sev small{order:0} .ntsr .sev b{font-size:13px}
+.ntsr .csh0{margin:10px 2px;color:var(--faint);font-size:12.5px}
+body.light .ntsr{box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),inset 0 1px 0 rgba(255,255,255,.1),0 12px 30px rgba(20,20,32,0.22)}   /* come i menu (body.light .pmenu) */
 /* sul chiaro l'oro di Finance sotto il mouse è più scuro: il giallo di Finance sul grigio chiaro del pulsante si perdeva (scelto il 2 di 4 ori intermedi) */
 body.light .ntb .ntf:hover{color:#E8B023}
 .capp.nb > .csb,.capp.nb > .cmain,.capp.nb > .rsb,.kapp.nb > .rail,.kapp.nb > main,.kapp.nb > .day,.kapp.nb > .gside{border-top:0!important;grid-row:2}
@@ -7562,14 +7581,30 @@ function calSchedule(){
   return `<div class="sch" id="sch">${h}</div>`;
 }
 /* Cerca: tra gli appuntamenti delle prossime settimane (e delle due passate) */
-function calSearchFill(q){
-  const out = $("#csr"); if (!out) return; q = q.trim().toLowerCase();
+function calSearchFill(q, sel = "#csr"){
+  const out = $(sel); if (!out) return; q = q.trim().toLowerCase();
   if (!q) { out.innerHTML = `<p class="csh0">${T("Cerca per titolo: palestra, call, compleanno…", "Search by title: gym, call, birthday…")}</p>`; return; }
   let h = "";
   for (let k = -14; k < 56; k++) { const d = addD(TD, k), {ad, list} = schedOn(d), hit = [...ad, ...list].filter(x => x.t.toLowerCase().includes(q));
     if (hit.length) h += `<div class="schd"><button class="schdate" data-csd="${key(d)}"><small>${GG[(d.getDay()+6)%7]}</small><b>${d.getDate()}</b><em>${MESI[d.getMonth()].slice(0,3)}</em></button><div class="schl">${hit.map(schCard).join("")}</div></div>`; }
   out.innerHTML = h || `<p class="csh0">${T(`Nessun appuntamento con “${esc(q)}”.`, `No events matching “${esc(q)}”.`)}</p>`;
-  out.querySelectorAll("[data-csd]").forEach(b => b.onclick = () => { state.csearch = false; state.anchor = fromKey(b.dataset.csd); state.calView = "giorno"; syncDay(); render(); });
+  out.querySelectorAll("[data-csd]").forEach(b => b.onclick = () => { state.csearch = false; state.msq = null; state.anchor = fromKey(b.dataset.csd); state.calView = "giorno"; syncDay(); render(); });
+  if (sel !== "#csr") out.querySelectorAll(".sev[data-gi]").forEach(el => el.onclick = e => { e.stopPropagation(); state.msq = null; gevOpen(+el.dataset.gi); });   // sul Mac un evento trovato si apre
+}
+/* 19 dicembre 2026 (versione B di mockup/cerca-mac.html): sul Mac il campo Cerca nella barra; state.msq è quello che hai scritto,
+   null a ricerca chiusa. Il riquadro dei risultati si apre e si chiude senza ridisegnare la pagina; se la pagina si ridisegna
+   mentre cerchi, campo e risultati tornano com'erano */
+const NTSQ = () => `<div class="ntsw ${state.msq != null ? "on" : ""}"><label class="ntsq">${SRCH(15)}<input id="ntsq" placeholder="${T("Cerca", "Search")}" aria-label="${T("Cerca negli appuntamenti", "Search events")}" autocomplete="off" spellcheck="false"><kbd>⌘F</kbd></label></div>`;
+function bindNtsq(){
+  const q = $("#ntsq"); if (!q) return; const w = q.closest(".ntsw");
+  const apri = () => { w.classList.add("on"); let r = $("#ntsr"); if (!r) { r = document.createElement("div"); r.className = "ntsr"; r.id = "ntsr"; r.onmousedown = e => e.preventDefault(); w.appendChild(r); } calSearchFill(state.msq || "", "#ntsr"); };
+  const chiudi = () => { state.msq = null; q.value = ""; w.classList.remove("on"); $("#ntsr")?.remove(); };
+  q.onfocus = () => { if (state.msq == null) state.msq = ""; apri(); };
+  q.onblur = () => setTimeout(() => { if (q.isConnected && document.activeElement !== q) chiudi(); });   // quando la pagina si ridisegna il campo vecchio perde il fuoco prima di sparire: non conta
+  q.oninput = () => { state.msq = q.value; calSearchFill(q.value, "#ntsr"); };
+  q.onkeydown = e => { if (e.key === "Escape") { e.stopPropagation(); q.blur(); }
+    if (e.key === "Enter") { const f = $("#ntsr [data-csd]"); if (f) { e.preventDefault(); f.click(); } } };
+  if (state.msq != null) { q.value = state.msq; q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
 }
 /* cambio di periodo con le frecce, "Oggi" o lo scorrimento: il contenuto esce dal lato da cui vieni ed entra dall'altro */
 /* 6 dicembre 2026: di domenica la Settimana di oggi parte da oggi e arriva a sabato prossimo (sette colonne: la domenica e la
@@ -7783,11 +7818,11 @@ function renderCalFace(){
   /* la barra in alto alla Notion: il pulsante di Da ripianificare resta sempre lì, aperta o chiusa; accanto la faccina porta a Kairos */
   const ntrs = `<button class="ibtn rsbo ntrs ${rsbOpen ? "on" : ""}" data-rsb title="${rsbOpen ? T("Chiudi Da ripianificare", "Close To reschedule") : T("Da ripianificare: passaci sopra per vederla, clicca per tenerla aperta", "To reschedule: hover to see it, click to keep it open")}" aria-label="${T("Da ripianificare", "To reschedule")}${rip.length ? `: ${rip.length}` : ""}">${ICO("rep", 17, 1.9)}${rip.length ? `<em>${rip.length}</em>` : ""}</button>`;
   const ntk = `<button class="ibtn ntk" data-flip title="${T("Apri Kairos Goals", "Open Kairos Goals")}" aria-label="${T("Apri Kairos Goals", "Open Kairos Goals")}">${FIN_KAI}</button>${FINBTN()}`;
-  const ntb = NB ? `<div class="ntb"><span class="ntl"></span><button class="ibtn ntsb" data-csb title="${csbMin ? T("Tienila aperta", "Keep it open") : T("Chiudi la barra", "Close the sidebar")}" aria-label="${T("Barra dei calendari", "Calendars sidebar")}">${PANEL(true, !csbMin, 18)}</button>${ntk}${state.calScreen && SHEAD.v === "c" ? `<button class="ibtn ntback" data-calback title="${T("Torna al Calendario", "Back to Calendar")}">${ICO("al", 15, 1.9)}${T("Calendario", "Calendar")}</button>` : ""}<span class="sp"></span>${state.calScreen ? "" : `${CVSEL(v)}<span class="nav3 ${NAVST.v}"><button class="ibtn oggi" data-nav="0" title="${T("Torna a oggi", "Back to today")}">${T("Oggi", "Today")}</button></span>`}${ntrs}</div>` : "";
+  const ntb = NB ? `<div class="ntb"><span class="ntl"></span><button class="ibtn ntsb" data-csb title="${csbMin ? T("Tienila aperta", "Keep it open") : T("Chiudi la barra", "Close the sidebar")}" aria-label="${T("Barra dei calendari", "Calendars sidebar")}">${PANEL(true, !csbMin, 18)}</button>${ntk}${state.calScreen && SHEAD.v === "c" ? `<button class="ibtn ntback" data-calback title="${T("Torna al Calendario", "Back to Calendar")}">${ICO("al", 15, 1.9)}${T("Calendario", "Calendar")}</button>` : ""}<span class="sp"></span>${state.calScreen ? "" : `${NTSQ()}${CVSEL(v)}<span class="nav3 ${NAVST.v}"><button class="ibtn oggi" data-nav="0" title="${T("Torna a oggi", "Back to today")}">${T("Oggi", "Today")}</button></span>`}${ntrs}</div>` : "";
   $("#face").innerHTML = `<div class="capp ${state.tint?"tinted":""} ${csbMin ? "min" : ""} ${rsbOpen ? "rs" : ""} ${NB ? "nb" : ""}">${ntb}${side}${NB && csbMin ? `<span class="nbedge"></span>` : ""}${NB && !rsbOpen ? `<span class="nbedge r"></span>` : ""}<div class="cmain">
     <header class="top"><h1>${calTitle()}</h1>${chip}<span class="sp"></span>
       ${NB ? "" : ph ? `${state.cbar === "c" ? `<button class="ibtn todayic" data-nav="0" title="${T("Oggi", "Today")}" aria-label="${T("Torna a oggi", "Back to today")}">${TODAYIC()}</button>` : ""}<button class="ibtn csb2 csrch" data-csearch title="${T("Cerca", "Search")}" aria-label="${T("Cerca", "Search")}">${SRCH(25)}</button><button class="ibtn csb2" data-cset title="${T("Impostazioni", "Settings")}" aria-label="${T("Impostazioni", "Settings")}">${ICO("gear", 20, 1.7)}</button>`
-      : CVSEL(v)}
+      : NTSQ() + CVSEL(v)}
       ${ph || NB ? "" : `<span class="nav3 ${NAVST.v}"><button class="ibtn oggi" data-nav="0" title="${T("Torna a oggi", "Back to today")}">${T("Oggi", "Today")}</button></span>${"" /* 4 dicembre 2026: niente frecce accanto a Oggi; avanti e indietro si va col trackpad (due dita) */}`}
       ${NB ? "" : rsbBtn}</header>
     <div id="cbody">${body}</div>${ph && !state.evDraft ? `${state.cfab ? `<div class="cfback" data-cfx></div><div class="cfdial mid"><button data-cfnew="ad"><span>${T("Tutto il giorno", "All day")}</span><i>${ICO("calchk", 18, 1.9)}</i></button><button data-cfnew="ev"><span>${T("Evento", "Event")}</span><i>${ICO("clock", 18, 1.9)}</i></button></div>` : ""}${(() => { const vbtn = `<button class="ctb ${state.cvSheet ? "on" : ""}" data-cvsheet aria-label="${T("Vista", "View")}: ${CVLAB[v]}">${CVIC(v, 21)}${CVLAB[v]}</button>`;
@@ -7845,6 +7880,7 @@ function renderCalFace(){
   $$("[data-csearch]").forEach(b => b.onclick = () => { clearPops(); state.cvSheet = false; state.csearch = true; render(); });
   $$("[data-csx]").forEach(b => b.onclick = () => { state.csearch = false; render(); });
   { const q = $("#csq"); if (q) { calSearchFill(""); q.oninput = () => calSearchFill(q.value); q.focus(); } }
+  bindNtsq();
   if (!state.cvSheet && !state.ripSheet) state.sheetShown = false;
   $$("[data-cvsheet]").forEach(b => b.onclick = e => { e.stopPropagation(); state.cfab = false; state.ripSheet = false; state.cvSheet = !state.cvSheet; K.suono.premi(); render(); });
   $$("[data-cvx]").forEach(b => b.onclick = () => { state.cvSheet = false; render(); });
@@ -8209,9 +8245,10 @@ function bindCreate(){
       addEventListener("touchmove", mv, {passive: false}); addEventListener("touchend", end); addEventListener("touchcancel", end); }, {passive: true});
     el.addEventListener("contextmenu", e => e.preventDefault()); });
   // un evento di Google si apre nella stessa scheda
-  $$(".capp .ev.g[data-gi], .capp .adev[data-gi], .capp .sev[data-gi], .capp .mi[data-gi]").forEach(el => el.onclick = e => { e.stopPropagation(); const i = +el.dataset.gi, x = gevents[i];
-    state.sel = null; state.evDraft = {...newDraft(x.d, x.s, x.dur), ...JSON.parse(JSON.stringify(x)), cal: calOfEvent(x), ref: i}; state.exScroll = 0; state.evFocus = false; state.evAnim = true; if (phoneMQ.matches) K.suono.premi(); render(); });
+  $$(".capp .ev.g[data-gi], .capp .adev[data-gi], .capp .sev[data-gi], .capp .mi[data-gi]").forEach(el => el.onclick = e => { e.stopPropagation(); gevOpen(+el.dataset.gi); });
 }
+function gevOpen(i){ const x = gevents[i]; if (!x) return;
+  state.sel = null; state.evDraft = {...newDraft(x.d, x.s, x.dur), ...JSON.parse(JSON.stringify(x)), cal: calOfEvent(x), ref: i}; state.exScroll = 0; state.evFocus = false; state.evAnim = true; if (phoneMQ.matches) K.suono.premi(); render(); }
 /* 5 dicembre 2026: uscire da una scheda con modifiche non salvate chiede prima conferma, nel piede della scheda */
 const evDsig = d => JSON.stringify([d.ans || "", d.t, d.emoji, d.d, d.s, d.dur, d.allDay, d.days, d.rep, d.nrep || "", d.cal, d.link, d.guests, d.perm, d.meet, d.loc, d.desc, d.notif, d.busy, d.vis, d.links || []]);
 const evDirty = d => d._o != null && evDsig(d) !== d._o;
@@ -11499,6 +11536,9 @@ document.addEventListener("click", e => {
   const t = e.target; if (!t.closest || !t.closest(".capp .cmain") || t.closest("#evx, #emopop, #reppop, #exconf, .ev.nev") || (MENU.el && MENU.el.contains(t))) return;
   e.preventDefault(); e.stopPropagation(); evClose();
 }, true);
+/* 19 dicembre 2026: ⌘F (Ctrl+F) porta nel campo Cerca della barra del Mac */
+document.addEventListener("keydown", e => { if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== "f") return;
+  const q = $("#ntsq"); if (!q || state.face !== "cal" || state.evDraft) return; e.preventDefault(); q.focus(); q.select(); });
 document.addEventListener("keydown", e => { if (e.key !== "Escape") return;
   if (state.qadd) qEsci();
   else if (state.face === "cal" && state.calScreen) { state.calScreen = null; render(); }
