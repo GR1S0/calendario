@@ -11,7 +11,7 @@
 <link rel="icon" href="/favicon.png?v=13" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=13">
 <script>window.KAIROS_APP = "cal"; window.KAIROS_OTHER = "https://kairos.francescogrisoni.com/";</script>
-<script>window.KAIROS_VER = "f9d55e7f3eb7";</script>
+<script>window.KAIROS_VER = "3800959c6512";</script>
 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -686,6 +686,7 @@ select.fi{appearance:none;background-image:linear-gradient(45deg,transparent 50%
 .mgrid.mwk .mc .dn{display:grid;place-items:center;width:24px;height:24px;margin:0 0 3px -2px;border-radius:50%;font-size:12.5px;padding:0;font-variant-numeric:tabular-nums;flex:none}   /* flex:none: nei giorni pieni la casella lo schiacciava in un ovale */
 .mgrid.mwk .mc.today .dn{align-self:flex-start;background:var(--acc);color:#17171B;border-radius:50%;padding:0}
 .mad{flex:none;height:18px;line-height:18px;font-size:11.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:5px;padding:0 7px;background:color-mix(in srgb,var(--c) 30%,transparent);color:var(--ink)}
+.mad .emo{margin-right:4px}   /* 19 dicembre 2026: l'emoji degli eventi di tutto il giorno nella vista Mese */
 .mgrid.mwk .mad.msp.cl{margin-left:-7px;border-top-left-radius:0;border-bottom-left-radius:0} .mgrid.mwk .mad.msp.cr{margin-right:-7px;border-top-right-radius:0;border-bottom-right-radius:0}   /* un evento di più giorni attraversa le caselle */
 .mln{flex:none;display:flex;align-items:center;gap:6px;height:18px;line-height:18px;font-size:11.5px;white-space:nowrap;min-width:0;padding:0 2px;border-radius:5px}
 .mln i{flex:none;width:7px;height:7px;border-radius:50%;background:var(--c)}
@@ -7661,9 +7662,11 @@ function calMonth(){
   const start = monday(new Date(y, mo, 1)), lastMon = monday(new Date(y, mo+1, 0));
   const byDay = d => itemsOn(d).sort((p, q) => (q.ad ? 1 : 0) - (p.ad ? 1 : 0) || (p.ad && q.ad ? bySpan(p.ev, q.ev) : 0) || p.s - q.s);
   /* 5 dicembre 2026: un evento di più giorni continua da una casella all'altra; il titolo al primo giorno e a ogni lunedì */
-  const madOf = (x, i) => { if (!(x.of > 1)) return `<span class="mad" style="--c:${x.c || areaColor(x.acc)}">${esc(x.t)}</span>`;
+  /* 19 dicembre 2026 (Francesco: «nella visuale a mese per gli eventi di tutto il giorno voglio vedere l'emoji»): davanti al titolo l'emoji dell'evento, come nella settimana */
+  const madT = x => `${x.ev ? emo(x.ev) : ""}${esc(x.t)}`;
+  const madOf = (x, i) => { if (!(x.of > 1)) return `<span class="mad" style="--c:${x.c || areaColor(x.acc)}">${madT(x)}</span>`;
     const l = x.n > 1 && i > 0, r = x.n < x.of && i < 6;
-    return `<span class="mad msp ${l ? "cl" : ""} ${r ? "cr" : ""}" style="--c:${x.c || areaColor(x.acc)}" title="${esc(x.t)} · ${x.n}${T(" di ", " of ")}${x.of}">${l ? "&nbsp;" : esc(x.t)}</span>`; };
+    return `<span class="mad msp ${l ? "cl" : ""} ${r ? "cr" : ""}" style="--c:${x.c || areaColor(x.acc)}" title="${esc(x.t)} · ${x.n}${T(" di ", " of ")}${x.of}">${l ? "&nbsp;" : madT(x)}</span>`; };
   let rows = ""; const wkn = !phoneMQ.matches;   /* 3 dicembre 2026: sul Mac il numero della settimana dell'anno a sinistra */
   for (let w = start; w <= lastMon; w = addD(w, 7)) {
     rows += `<div class="mrow">${wkn ? `<button class="mwn ${sameD(monday(TD), w) ? "cur" : ""}" data-wk="${key(w)}" title="${T("Apri la settimana", "Open week")} ${isoWeek(w)}">${isoWeek(w)}</button>` : ""}${Array.from({length:7}, (_,i) => {
