@@ -11,7 +11,7 @@
 <link rel="icon" href="/favicon.png?v=13" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=13">
 <script>window.KAIROS_APP = "cal"; window.KAIROS_OTHER = "https://goals.francescogrisoni.com/";</script>
-<script>window.KAIROS_VER = "30a5fbf92b9d";</script>
+<script>window.KAIROS_VER = "bd6c894a3c66";</script>
 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -1757,6 +1757,9 @@ body.light .capp .tfold{border-right-color:color-mix(in srgb,var(--c) 55%,#16161
    le barre laterali più chiare e con testo più tenue. Il centro resta un grigio scuro, mai nero */
 body[data-sfo=centro]{--bg:#16161A;--side:#1F1F24;--col:#212127;--card:#2A2A31;--hover:#34343B}
 body[data-sfo=centro] :is(.rail,.csb,.day,.rsb){background:var(--side);--col:#28282E;--hover:#323239}
+/* 30 dicembre 2026 (Francesco, A di mockup/barra-sinistra.html): la barra a sinistra di Goals e quella dei calendari hanno il colore del centro, anche quando compaiono sopra la pagina; le divide il filo.
+   Le barre a destra restano un gradino più chiare */
+body[data-sfo=centro] :is(.kapp > .rail,.capp > .csb){--side:var(--bg)}
 body[data-sfo=centro] .rsb{border-left-color:var(--line)}
 body[data-sfo=centro] .rail .nav:not(.on){color:#75757E}
 body[data-sfo=centro] .csbh{color:var(--muted)}
